@@ -1,6 +1,6 @@
 **Croche SDK License** (version 1, beta)
 
-Applies to `@h1r-ai/croche`, `@h1r-ai/croche-react-native`, `@h1r-ai/croche-cli`,
+Applies to `@h1r-ai/croche`, `@h1r-ai/croche-image-node`, `@h1r-ai/croche-react-native`, `@h1r-ai/croche-cli`,
 the Croche Android library (AAR), and the `CrocheRuntime` Swift package.
 
 Copyright (c) 2026 H1R AI. All rights reserved.

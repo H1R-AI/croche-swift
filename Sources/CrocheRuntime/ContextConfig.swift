@@ -1,23 +1,19 @@
 import Foundation
 
-/// Schema-6 context settings. Core owns defaults and validation.
+/// Schema-7 context settings. Core owns defaults and validation.
 struct ContextConfig: Sendable {
     /// Target average input tokens per model call, 1...16_777_216.
     var turnTokens: Int?
     /// 0...0.5, default 0.25; controls memory inclusion; zero disables it. Ignored when memory is disabled.
     var memoryShare: Double?
-    /// Hard input-token cap per model call, independent of the model's own window, 1...16_777_216.
-    var maxTokens: Int?
-    init(turnTokens: Int? = nil, memoryShare: Double? = nil, maxTokens: Int? = nil) {
+    init(turnTokens: Int? = nil, memoryShare: Double? = nil) {
         self.turnTokens = turnTokens
         self.memoryShare = memoryShare
-        self.maxTokens = maxTokens
     }
     var json: JSON {
         var value: JSON = .object([:])
         if let turnTokens { value["turnTokens"] = .number(Double(turnTokens)) }
         if let memoryShare { value["memoryShare"] = .number(memoryShare) }
-        if let maxTokens { value["maxTokens"] = .number(Double(maxTokens)) }
         return value
     }
 }

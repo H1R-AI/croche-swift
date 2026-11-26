@@ -6,17 +6,27 @@ import Darwin
 import Glibc
 #endif
 
-/// The 0.6 storage primitives (ARCHITECTURE §2a): opaque UTF-8 values under Core-chosen keys.
-/// Core owns names, framing and retention; this keeps bytes durable and nothing else.
-/// Key encoding is reversible: two hex components, so a 200-byte key fits 255-byte names.
+/// Default StateStore, lifetime locks, and the separate file secret transport.
+/// Core owns the keys and the instance scopes used for deletion.
 final class PlatformStorage: @unchecked Sendable {
     private let root: URL
+    private let state: PlatformStateStore
     private let guarded = NSLock()
+    /// Tests stop a child after real fsync, before publication; unset in ordinary use.
+    var beforeReplace: (() -> Void)?
+    var beforeStateCommit: (() throws -> Void)? {
+        get { state.beforeCommit }
+        set { state.beforeCommit = newValue }
+    }
     /// Held lock files by lock name. flock is per open file: another handle (or process) on the
     /// same directory contends even inside this process.
     private var held: [String: Int32] = [:]
 
-    init(directory: URL) { root = directory.appendingPathComponent("kv-v1", isDirectory: true) }
+    init(directory: URL) {
+        let root = directory.appendingPathComponent("kv-v1", isDirectory: true)
+        self.root = root
+        state = PlatformStateStore(path: root.appendingPathComponent("state.db"))
+    }
 
     /// Core's portable key grammar; anything else is a Core bug and never reaches the disk.
     static func valid(_ key: String) -> Bool {
@@ -47,7 +57,7 @@ final class PlatformStorage: @unchecked Sendable {
         return key
     }
 
-    func read(_ area: String, _ key: String) throws -> String? {
+    func readRaw(_ area: String, _ key: String) throws -> String? {
         let file = try path(area, key, suffix: ".value")
         do { return String(decoding: try Data(contentsOf: file), as: UTF8.self) }
         catch let error as CocoaError where error.code == .fileReadNoSuchFile { return nil }
@@ -56,7 +66,7 @@ final class PlatformStorage: @unchecked Sendable {
 
     /// Atomic replace, durable on return: temp file, fsync, rename, then the directory's fsync.
     /// A crash leaves the old value or the new one, never a mix.
-    func write(_ area: String, _ key: String, _ value: String) throws {
+    func writeRaw(_ area: String, _ key: String, _ value: String) throws {
         let file = try path(area, key, suffix: ".value"), dir = file.deletingLastPathComponent()
         try ensure(dir)
         let temp = dir.appendingPathComponent(file.lastPathComponent + ".tmp-" + UUID().uuidString)
@@ -71,6 +81,7 @@ final class PlatformStorage: @unchecked Sendable {
         }
         ok = ok && fsync(fd) == 0
         close(fd)
+        if ok { beforeReplace?() }
         guard ok, rename(temp.path, file.path) == 0 else {
             unlink(temp.path)
             throw LegacyCrocheError("storage_error", "Storage write failed.")
@@ -79,14 +90,14 @@ final class PlatformStorage: @unchecked Sendable {
     }
 
     /// Real deletion; absent is not an error.
-    func remove(_ area: String, _ key: String) throws {
+    func removeRaw(_ area: String, _ key: String) throws {
         let file = try path(area, key, suffix: ".value")
         if unlink(file.path) != 0 && errno != ENOENT { throw LegacyCrocheError("storage_error", "Storage remove failed.") }
         if FileManager.default.fileExists(atPath: file.deletingLastPathComponent().path) { try sync(file.deletingLastPathComponent()) }
     }
 
     /// All and only the keys starting with `prefix`, in any order. Temporary files are not keys.
-    func list(_ area: String, _ prefix: String) throws -> [String] {
+    func listRaw(_ area: String, _ prefix: String) throws -> [String] {
         let base = root.appendingPathComponent(area, isDirectory: true), files = FileManager.default
         guard let heads = try? files.contentsOfDirectory(atPath: base.path) else { return [] }
         var keys: [String] = []
@@ -124,6 +135,51 @@ final class PlatformStorage: @unchecked Sendable {
         flock(fd, LOCK_UN); close(fd)
     }
 
+    func read(_ area: String, _ key: String) throws -> String? {
+        _ = try logicalStorageKey(key)
+        return area == "state" ? try state.get(key).value : try readRaw(area, key)
+    }
+    func write(_ area: String, _ key: String, _ value: String) throws {
+        _ = try logicalStorageKey(key)
+        if area == "state" { try state.write(key, value) } else { try writeRaw(area, key, value) }
+    }
+    func remove(_ area: String, _ key: String) throws {
+        _ = try logicalStorageKey(key)
+        if area == "state" { try state.remove(key) } else { try removeRaw(area, key) }
+    }
+    func list(_ area: String, _ prefix: String) throws -> [String] {
+        _ = try logicalStorageKey(prefix)
+        guard area == "state" else { return try listRaw(area, prefix) }
+        var keys: [String] = []
+        var options = StateListOptions()
+        repeat {
+            let page = try state.list(prefix, options)
+            keys.append(contentsOf: page.entries.map(\.key))
+            options.cursor = page.nextCursor
+        } while options.cursor != nil
+        return keys
+    }
+    func readVersioned(_ key: String) throws -> VersionedValue {
+        try state.get(versionedStorageKey(key))
+    }
+    func writeIf(_ key: String, _ value: String?, _ expect: String?) throws -> WriteOutcome {
+        try state.writeIf(versionedStorageKey(key), value, expect)
+    }
+    func commitState(_ ops: [StateOp], _ condition: StateCondition) throws -> StateCommitResult {
+        try state.commit(ops, condition)
+    }
+    func listState(_ prefix: String, _ options: StateListOptions) throws -> StatePage {
+        try state.list(prefix, options)
+    }
+
+    func instancePurgePlan(_ area: String, _ prefix: String) throws -> InstancePayloadPlan {
+        let filePlan = try planInstancePayloads(root, area: area, prefix: prefix, sync: { try self.sync($0) })
+        guard area == "state" else { return filePlan }
+        return InstancePayloadPlan(eraseTemps: filePlan.eraseTemps, durable: filePlan.durable, eraseValues: {
+            try filePlan.eraseValues()
+            try self.state.purge(prefix)
+        })
+    }
     private func ensure(_ dir: URL) throws {
         do { try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true) }
         catch { throw LegacyCrocheError("storage_error", "Storage directory failed.") }
@@ -144,6 +200,7 @@ private let posixWrite = Glibc.write
 
 /// Where secrets live: apart from state, never through `read` or `list`.
 protocol PlatformSecrets: Sendable {
+    func instancePurgePlan(_ prefix: String) throws -> InstancePayloadPlan
     func read(_ key: String) throws -> String?
     func write(_ key: String, _ value: String) throws
     func remove(_ key: String) throws
@@ -152,6 +209,7 @@ protocol PlatformSecrets: Sendable {
 /// Files in their own area: hosts without a Keychain, and Croche's own tests.
 struct FileSecrets: PlatformSecrets {
     let storage: PlatformStorage
+    func instancePurgePlan(_ prefix: String) throws -> InstancePayloadPlan { try storage.instancePurgePlan("secrets", prefix) }
     func read(_ key: String) throws -> String? { try storage.read("secrets", key) }
     func write(_ key: String, _ value: String) throws { try storage.write("secrets", key, value) }
     func remove(_ key: String) throws { try storage.remove("secrets", key) }
@@ -164,6 +222,34 @@ import Security
 /// this device only (never in a backup or on another device).
 struct KeychainSecrets: PlatformSecrets {
     var service = "ai.croche.pal"
+    // Instance-local seams keep erasure sensitivity tests out of the real Keychain.
+    var deleteItem: @Sendable ([String: Any]) -> OSStatus = { SecItemDelete($0 as CFDictionary) }
+    var updateItem: @Sendable ([String: Any], [String: Any]) -> OSStatus = { SecItemUpdate($0 as CFDictionary, $1 as CFDictionary) }
+    // Attribute-only query seam; tests supply accounts without touching the real Keychain.
+    var listAccounts: @Sendable (String) throws -> [String] = { service in
+        let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+            kSecReturnAttributes as String: true, kSecMatchLimit as String: kSecMatchLimitAll]
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        if status == errSecItemNotFound { return [] }
+        guard status == errSecSuccess, let items = result as? [[String: Any]] else {
+            throw LegacyCrocheError("storage_error", "Keychain enumeration failed.")
+        }
+        return try items.map { item in
+            guard let account = item[kSecAttrAccount as String] as? String else {
+                throw LegacyCrocheError("storage_error", "Invalid Keychain account.")
+            }
+            return account
+        }
+    }
+    func instancePurgePlan(_ prefix: String) throws -> InstancePayloadPlan {
+        guard PlatformStorage.valid(prefix), prefix.count > 1, prefix.hasSuffix("/") else {
+            throw LegacyCrocheError("storage_error", "Invalid purge prefix.")
+        }
+        let keys = try listAccounts(service).filter { $0.hasPrefix(prefix) }
+        guard keys.allSatisfy(PlatformStorage.valid) else { throw LegacyCrocheError("storage_error", "Invalid Keychain account.") }
+        return InstancePayloadPlan(eraseTemps: {}, durable: {}, eraseValues: { for key in keys { try self.remove(key) } })
+    }
     private func query(_ key: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: key]
     }
@@ -179,7 +265,7 @@ struct KeychainSecrets: PlatformSecrets {
     }
     func write(_ key: String, _ value: String) throws {
         let data = Data(value.utf8)
-        let update = SecItemUpdate(query(key) as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        let update = updateItem(query(key), [kSecValueData as String: data])
         if update == errSecSuccess { return }
         guard update == errSecItemNotFound else { throw LegacyCrocheError("storage_error", "Keychain write failed (\(update)).") }
         var add = query(key)
@@ -189,7 +275,7 @@ struct KeychainSecrets: PlatformSecrets {
         guard status == errSecSuccess else { throw LegacyCrocheError("storage_error", "Keychain write failed (\(status)).") }
     }
     func remove(_ key: String) throws {
-        let status = SecItemDelete(query(key) as CFDictionary)
+        let status = deleteItem(query(key))
         guard status == errSecSuccess || status == errSecItemNotFound else { throw LegacyCrocheError("storage_error", "Keychain delete failed (\(status)).") }
     }
 }

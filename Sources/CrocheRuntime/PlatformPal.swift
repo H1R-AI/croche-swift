@@ -12,11 +12,13 @@ import Glibc
 /// refused or inert here: tools reach Core through `CoreToolDefinition`, and the cutover deletes them.
 final class PlatformPal: HostPal, @unchecked Sendable {
     private let storage: PlatformStorage
+    private let blobs: BlobFiles
     let secrets: any PlatformSecrets
     private let directory: URL
     private let bundle: Bundle
     let session = RuntimeSession()
     let images = NativeImagePal()
+    let imageAdapter: (any ImageAdapter)?
     /// Where this host runs (a fact Core reads); a React Native host sets `.reactNative`.
     var streamPlatformFact = HostStreamPlatform.other
 
@@ -35,9 +37,12 @@ final class PlatformPal: HostPal, @unchecked Sendable {
          backgroundRequests: (any BackgroundRequests)? = PlatformPal.osBackgroundRequests(),
          backgroundLaunches: (any BackgroundLaunches)? = PlatformPal.osBackgroundLaunches(),
          attestor: (any PlatformAttestor)? = PlatformPal.osAttestor(),
-         preferredLanguages: @escaping @Sendable () -> [String] = { Locale.preferredLanguages }) {
+         preferredLanguages: @escaping @Sendable () -> [String] = { Locale.preferredLanguages },
+         imageAdapter: (any ImageAdapter)? = nil) {
+        self.imageAdapter = imageAdapter
         self.preferredLanguages = preferredLanguages
         let storage = PlatformStorage(directory: directory)
+        self.blobs = BlobFiles(directory: directory)
         self.storage = storage; self.directory = directory; self.bundle = bundle
         self.schedules = PlatformSchedule(requests: backgroundRequests); self.attestor = attestor
         self.registration = PlatformRegistration(launches: backgroundLaunches, requests: backgroundRequests)
@@ -84,7 +89,37 @@ final class PlatformPal: HostPal, @unchecked Sendable {
         do { return try body() } catch { throw LegacyCrocheError(error).ffi }
     }
 
+    func blobOperation(operation: String, key: String, cursor: String?, bytes: Data?) throws -> PalBlobReply {
+        try host {
+            switch operation {
+            case "get":
+                return PalBlobReply(bytes: try blobs.get(key), entries: [], nextCursor: nil)
+            case "put":
+                guard let bytes else { throw CocoaError(.fileWriteUnknown) }
+                try blobs.put(key, bytes)
+            case "delete":
+                try blobs.delete(key)
+            case "list":
+                let page = try blobs.list(key, cursor: cursor)
+                return PalBlobReply(bytes: nil, entries: page.entries.map { PalBlobEntry(key: $0.key, size: $0.size) }, nextCursor: page.nextCursor)
+            case "purgeStaging":
+                try blobs.purgeStaging(key)
+            default:
+                throw CocoaError(.fileWriteUnknown)
+            }
+            return PalBlobReply(bytes: nil, entries: [], nextCursor: nil)
+        }
+    }
+
     // MARK: Storage
+    func commitState(ops: [StateOp], condition: StateCondition) throws -> StateCommitResult {
+        try storage.commitState(ops, condition)
+    }
+    func listState(prefix: String, options: StateListOptions) throws -> StatePage {
+        try storage.listState(prefix, options)
+    }
+    func readVersioned(key: String) throws -> CoreVersionedValue { try storage.readVersioned(key).core() }
+    func writeIf(key: String, value: String?, expect: String?) throws -> CoreWriteOutcome { try storage.writeIf(key, value, expect).core(for: value) }
     func read(key: String) throws -> String? { try host { try storage.read("state", key) } }
     func write(key: String, value: String) throws { try host { try storage.write("state", key, value) } }
     func remove(key: String) throws { try host { try storage.remove("state", key) } }
@@ -95,6 +130,18 @@ final class PlatformPal: HostPal, @unchecked Sendable {
     func readSecret(key: String) throws -> String? { try host { try secrets.read(key) } }
     func writeSecret(key: String, value: String) throws { try host { try secrets.write(key, value) } }
     func removeSecret(key: String) throws { try host { try secrets.remove(key) } }
+    func purgeInstance(prefix: String) throws {
+        try host { try purgeStorage(prefix: prefix, localState: true, localSecret: true) }
+    }
+    func purgeStorage(prefix: String, localState: Bool, localSecret: Bool,
+                      deleteSecret: () throws -> Void = {}, deleteState: () throws -> Void = {}) throws {
+        guard PlatformStorage.valid(prefix), prefix.count > 1, prefix.hasSuffix("/") else {
+            throw LegacyCrocheError("storage_error", "Invalid purge prefix.")
+        }
+        let values = localState ? try storage.instancePurgePlan("state", prefix) : nil
+        let secret = localSecret ? try secrets.instancePurgePlan(prefix) : nil
+        try eraseInstancePayloads(values: values, secrets: secret, deleteSecret: deleteSecret, deleteState: deleteState)
+    }
     func storeIdentity() -> String { directory.standardizedFileURL.path }
 
     // MARK: Assets, resolver, facts
@@ -104,9 +151,9 @@ final class PlatformPal: HostPal, @unchecked Sendable {
     /// (Keel's S2 ruling, pin 4).
     /// Facts only; Core applies them (Keel 23:55Z/00:27Z). `locale`: the device's first preferred
     /// language, which Core uses for an omitted `language`. `attestationPlatform`: set only when this
-    /// host has an attestor. `browserFetch`: never (a native host is not a browser).
+    /// host has an attestor.
     func platformFacts() -> PalPlatformFacts {
-        PalPlatformFacts(targetKind: AppBuildFacts.targetKind, debuggable: AppBuildFacts.debuggable, locale: preferredLanguages().first, attestationPlatform: attestationPlatform, browserFetch: nil)
+        PalPlatformFacts(targetKind: AppBuildFacts.targetKind, debuggable: AppBuildFacts.debuggable, locale: preferredLanguages().first, attestationPlatform: attestationPlatform)
     }
 
     // MARK: HTTP
@@ -121,21 +168,17 @@ final class PlatformPal: HostPal, @unchecked Sendable {
     }
 
     // MARK: Images
-    func imageCodecAvailable() -> Bool { images.codecAvailable }
+    func imageSupport() -> String? { (imageAdapter?.support ?? images.support).map { text($0.json) } }
+    func imageOperation(operation: String, bytes: Data, optionsJson: String, cancel: CancelToken) throws -> PalImageReply {
+        try effect {
+            if let imageAdapter { return try runImageAdapterOperation(imageAdapter, operation, bytes, optionsJson, cancel) }
+            return try images.operation(operation, bytes, optionsJson, cancel)
+        }
+    }
     func readImage(request: PalImageReadRequest, cancel: CancelToken) throws -> Data {
         try effect { try images.read(request, cancel) }
     }
-    func prepareImage(source: PalImageBytes, plan: PalImagePreparePlan, cancel: CancelToken) throws -> PalImageBytes {
-        try effect { try images.prepare(source, plan, cancel) }
-    }
     func releaseImage(capture: String) { images.release(capture) }
-    func decodeImage(bytes: Data, options: PalImageDecodeOptions, cancel: CancelToken) throws -> PalDecodedImage {
-        try effect { try images.decode(bytes, options, cancel) }
-    }
-    func renderImage(request: PalImageRenderRequest, cancel: CancelToken) throws -> Data {
-        try effect { try images.render(request, cancel) }
-    }
-    func releaseDecodedImage(handle: String) { images.releaseDecoded(handle) }
     /// A fact about the host, never a batching choice. A React Native host reports .reactNative.
     func streamPlatform() -> HostStreamPlatform { streamPlatformFact }
 
@@ -162,13 +205,6 @@ final class PlatformPal: HostPal, @unchecked Sendable {
         throw FfiError.Failure(code: "tool_not_dispatched", message: "Tools reach Core through their definitions.")
     }
     func wake(atMs: Double?) {}
-    func archiveAppendLine(entry: String, line: String) throws { throw Self.noArchive }
-    func archiveReadLines(entry: String) throws -> [String] { throw Self.noArchive }
-    func archiveReplaceLines(entry: String, lines: [String]) throws { throw Self.noArchive }
-    func archiveRemove(entry: String) throws { throw Self.noArchive }
-    func archiveEntries(prefix: String) throws -> [ArchiveEntry] { throw Self.noArchive }
-    func storageCapability() -> StorageCapability { .keyed }
-    private static let noArchive = FfiError.Failure(code: "archive_unavailable", message: "Core keeps the archive in keyed storage.")
 }
 
 /// App asset references, resolved unchanged (APP-API: iOS = a main-bundle resource or a

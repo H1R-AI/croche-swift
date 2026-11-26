@@ -126,11 +126,15 @@ final class BackgroundLaunch: @unchecked Sendable {
 
     func start(_ done: @escaping @Sendable (Bool) -> Void) {
         let deliver = self.deliver
-        let task = Task {
-            let finished = await deliver()
-            done(finished && !Task.isCancelled)
+        let started = lock.withLock { () -> Bool in
+            guard !expired else { return false }
+            task = Task {
+                let finished = await deliver()
+                done(finished && !Task.isCancelled)
+            }
+            return true
         }
-        if lock.withLock({ self.task = task; return expired }) { task.cancel() }
+        if !started { done(false) }
     }
     func expire() { lock.withLock { expired = true; return task }?.cancel() }
 }

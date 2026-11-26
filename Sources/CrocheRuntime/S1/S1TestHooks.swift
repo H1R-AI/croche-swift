@@ -46,21 +46,21 @@ final class FixtureHost: HostPal, @unchecked Sendable {
         let serve = self.serve
         try effect {
             _ = try blockOn(milliseconds: Double(request.timeoutMs), cancel: cancel) { signal -> Bool in
-                try await SwiftHost.adapt(serve, request, sink, signal); return true
+                try await RuntimeHTTPAdapter.adapt(serve, request, sink, signal); return true
             }
         }
     }
     /// A fixed public answer: no DNS query leaves the process.
     func resolve(host: String, cancel: CancelToken) throws -> [String] { ["93.184.216.34"] }
 
+    func blobOperation(operation: String, key: String, cursor: String?, bytes: Data?) throws -> PalBlobReply {
+        try base.blobOperation(operation: operation, key: key, cursor: cursor, bytes: bytes)
+    }
     func streamPlatform() -> HostStreamPlatform { base.streamPlatform() }
-    func imageCodecAvailable() -> Bool { base.imageCodecAvailable() }
+    func imageSupport() -> String? { base.imageSupport() }
+    func imageOperation(operation: String, bytes: Data, optionsJson: String, cancel: CancelToken) throws -> PalImageReply { try base.imageOperation(operation: operation, bytes: bytes, optionsJson: optionsJson, cancel: cancel) }
     func readImage(request: PalImageReadRequest, cancel: CancelToken) throws -> Data { try base.readImage(request: request, cancel: cancel) }
-    func prepareImage(source: PalImageBytes, plan: PalImagePreparePlan, cancel: CancelToken) throws -> PalImageBytes { try base.prepareImage(source: source, plan: plan, cancel: cancel) }
     func releaseImage(capture: String) { base.releaseImage(capture: capture) }
-    func decodeImage(bytes: Data, options: PalImageDecodeOptions, cancel: CancelToken) throws -> PalDecodedImage { try base.decodeImage(bytes: bytes, options: options, cancel: cancel) }
-    func renderImage(request: PalImageRenderRequest, cancel: CancelToken) throws -> Data { try base.renderImage(request: request, cancel: cancel) }
-    func releaseDecodedImage(handle: String) { base.releaseDecodedImage(handle: handle) }
     func platformFacts() -> PalPlatformFacts { base.platformFacts() }
     func readAsset(path: String) throws -> Data? { try base.readAsset(path: path) }
     func list(prefix: String) throws -> [String] { try base.list(prefix: prefix) }
@@ -69,6 +69,7 @@ final class FixtureHost: HostPal, @unchecked Sendable {
     func readSecret(key: String) throws -> String? { try base.readSecret(key: key) }
     func writeSecret(key: String, value: String) throws { try base.writeSecret(key: key, value: value) }
     func remove(key: String) throws { try base.remove(key: key) }
+    func purgeInstance(prefix: String) throws { try base.purgeInstance(prefix: prefix) }
     func removeSecret(key: String) throws { try base.removeSecret(key: key) }
     func lock(key: String) throws -> PalLockOutcome { try base.lock(key: key) }
     func unlock(key: String) throws { try base.unlock(key: key) }
@@ -81,20 +82,14 @@ final class FixtureHost: HostPal, @unchecked Sendable {
     func wake(atMs: Double?) { base.wake(atMs: atMs) }
     func schedule(entries: String) throws { try base.schedule(entries: entries) }
     func registerBackground(identifier: String, wake: CoreBackgroundWake) throws { try base.registerBackground(identifier: identifier, wake: wake) }
-    func archiveAppendLine(entry: String, line: String) throws { try base.archiveAppendLine(entry: entry, line: line) }
-    func archiveReadLines(entry: String) throws -> [String] { try base.archiveReadLines(entry: entry) }
-    func archiveReplaceLines(entry: String, lines: [String]) throws { try base.archiveReplaceLines(entry: entry, lines: lines) }
-    func archiveRemove(entry: String) throws { try base.archiveRemove(entry: entry) }
-    func archiveEntries(prefix: String) throws -> [ArchiveEntry] { try base.archiveEntries(prefix: prefix) }
-    func storageCapability() -> StorageCapability { base.storageCapability() }
 }
 
 extension Croche {
     /// `open` through the private test entry, when a test has set `FixtureCloud.serve`.
-    static func fixtureOpen(_ open: String, _ registrations: [CoreToolRegistration], _ storage: (any StoragePal)?,
+    static func fixtureOpen(_ open: String, _ registrations: [CoreToolRegistration], _ selected: SelectedAdapters,
                             _ recoveryJson: String?, _ serve: @escaping RuntimeHTTP) async throws -> Croche {
-        let base = try platformHost(), host = FixtureHost(base: base, serve: serve)
-        let store = storageArgument(storage, base)
+        let base = try platformHost(image: selected.image), host = FixtureHost(base: base, serve: serve)
+        let store = PlatformStorageAdapter(base, state: selected.state)
         return Croche(core: try await owner({ try CoreCroche.openForTests(openJson: open, registrations: registrations,
                                                                            storage: store, host: host, bindingFactsJson: BindingFacts.json(),
                                                                            intervalsJson: fixtureSettings, recoveryJson: recoveryJson) },

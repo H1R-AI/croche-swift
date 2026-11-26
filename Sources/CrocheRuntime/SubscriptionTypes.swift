@@ -9,7 +9,9 @@ import AppKit
 enum ImageResolution: String, Sendable, Codable { case standard, high }
 /** One ordered input element. Core owns all validation, defaults and admission. */
 public enum SendElement: Sendable, Equatable {
+    /// Text, with its input kind. `nil` leaves the kind to Core.
     case text(String, kind: InputKind? = nil)
+    /// An image.
     case image(ImageInput)
     func wireJSON() throws -> JSON {
         switch self {
@@ -21,11 +23,15 @@ public enum SendElement: Sendable, Equatable {
         }
     }
 }
-/** One image element, supplied by URI or encoded bytes (APP-API ImageInput: uri or bytes, alt). */
+// APP-API ImageInput: uri or bytes, alt.
+/** One image element, supplied by URI or encoded bytes. */
 public struct ImageInput: Sendable, Equatable {
+    /// The image's URI, when it was given by URI.
     public let uri: String?
     private let image: Data?
+    /// Alternative text for the image.
     public let alt: String?
+    /// An image read from `uri` by the native host.
     public init(uri: String, alt: String? = nil) {
         self.uri = uri; image = nil; self.alt = alt
     }
@@ -67,8 +73,12 @@ public struct ImageInput: Sendable, Equatable {
 }
 /** One request; only an absent id asks Core to generate its identity. */
 public struct SendInput: Sendable, Equatable {
+    /// The input id. Sending the last accepted id again with the same content joins or returns that input; with
+    /// other content it fails with `idempotency_conflict`.
     public let id: String?
+    /// The ordered text and image elements.
     public let input: [SendElement]
+    /// Creates a send input.
     public init(id: String? = nil, input: [SendElement]) { self.id = id; self.input = input }
     func wireJSON() throws -> JSON {
         var fields: [String: JSON] = ["input": .array(try input.map { try $0.wireJSON() })]
@@ -84,11 +94,18 @@ public struct SendInput: Sendable, Equatable {
         }
     }
 }
+/// Options for one send.
 public struct SendOptions: Sendable, Equatable {
+    /// A structured-output format for the reply, passed to Core unchanged.
     public let responseFormat: JSON?
+    /// Creates send options.
     public init(responseFormat: JSON? = nil) { self.responseFormat = responseFormat }
 }
-public enum RequestWait: Sendable { case idle }
+/// What `request` waits for beyond the input's terminal result.
+public enum RequestWait: Sendable {
+    /// Also wait until the agent is idle.
+    case idle
+}
 struct LegacyReceipt: Sendable, Equatable { public let requestId: String; public let status: LegacyInputStatus; public let seq: Int? }
 struct LegacyRequestResult: Sendable, Equatable {
     public let id: String
@@ -98,9 +115,13 @@ struct LegacyRequestResult: Sendable, Equatable {
     public let legacy: Bool
     // RequestResult.pending comes with the coordinated TS/Swift/Kotlin consuming-unit change.
 }
+/// A position in an instance's stream log, for ``SubscribeOptions/after``.
 public struct Cursor: Sendable, Codable, Hashable {
+    /// The log the position belongs to.
     public let logId: String
+    /// The last sequence number seen.
     public let seq: Int
+    /// Creates a cursor.
     public init(logId: String, seq: Int) { self.logId = logId; self.seq = seq }
 }
 struct LegacyStreamError: Sendable, Codable, Equatable { public let code: String; public let message: String; public let poisoned: Bool }
@@ -161,8 +182,17 @@ enum LegacyRuntimeEvent: Sendable, Equatable {
     }
 }
 
+/// Who an input's text comes from.
 public enum InputKind: Sendable, Codable, Hashable {
-    case user, appEvent, appState, unknown(String)
+    /// Text the user wrote.
+    case user
+    /// An app event for the agent (`app_event`).
+    case appEvent
+    /// App state for the agent (`app_state`).
+    case appState
+    /// A kind this SDK does not know, kept as sent.
+    case unknown(String)
+    /// Decodes the wire string.
     public init(from decoder: Decoder) throws {
         let value = try decoder.singleValueContainer().decode(String.self)
         switch value {
@@ -172,6 +202,7 @@ public enum InputKind: Sendable, Codable, Hashable {
         default: self = .unknown(value)
         }
     }
+    /// Encodes the wire string.
     public func encode(to encoder: Encoder) throws {
         var container = encoder.singleValueContainer()
         switch self {
@@ -334,20 +365,21 @@ func clampedMaintenanceInterval(_ seconds: TimeInterval) throws -> TimeInterval 
     return max(1, seconds)
 }
 
+/// Options for `request`.
 public struct RequestOptions: Sendable {
+    /// A structured-output format for the reply, passed to Core unchanged.
     public var responseFormat: JSON?
+    /// `.idle` also waits until the agent is idle; `nil` returns at the input's terminal result.
     public var wait: RequestWait?
+    /// Creates request options.
     public init(responseFormat: JSON? = nil, wait: RequestWait? = nil) { self.responseFormat = responseFormat; self.wait = wait }
 }
 struct LegacySubscribeOptions: Sendable {
     public var initialMessages: Int?
     public var after: Cursor?
-    /// How Core batches `messageDelta`. Nil = omitted: Core applies its platform default. The SDK
-    /// sets none and passes a value (0 included) to Core unchanged.
-    public var deltaMs: Int?
     public var onEvent: @Sendable (LegacyRuntimeEvent) async -> Void
-    public init(initialMessages: Int? = nil, after: Cursor? = nil, deltaMs: Int? = nil, onEvent: @escaping @Sendable (LegacyRuntimeEvent) async -> Void) {
-        self.initialMessages = initialMessages; self.after = after; self.deltaMs = deltaMs; self.onEvent = onEvent
+    public init(initialMessages: Int? = nil, after: Cursor? = nil, onEvent: @escaping @Sendable (LegacyRuntimeEvent) async -> Void) {
+        self.initialMessages = initialMessages; self.after = after; self.onEvent = onEvent
     }
 }
 struct LegacyHistoryOptions: Sendable {

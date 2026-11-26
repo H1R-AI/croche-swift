@@ -6,16 +6,24 @@ import CrocheFFI
 // to S1 (Keel 21:58Z). Every value the app gives is passed to Core unchanged as JSON; this layer
 // decides nothing.
 
-/// The ONE closed set (APP-API), generated from Core's contract. Core attaches it to every code; the
-/// SDK never derives it.
+// The ONE closed set (APP-API), generated from Core's contract; the SDK never derives it.
+/// What the app does about an error. Core attaches a category to every code, and a code outside Core's table
+/// has category `.internal`.
 public typealias ErrorCategory = AppStreamContract.ErrorCategory
 
+/// The error every Croche call throws. Core assigns the code and category; the SDK passes them through unchanged.
+///
+/// Errors raised inside the binding itself have code `internal` and category `.internal`.
 public struct CrocheError: Error, Sendable, CustomStringConvertible {
+    /// Core's error code, such as `invalid_input` or `rate_limited`.
     public let code: String
+    /// Core's human-readable description. Do not parse it: match on `code`.
     public let message: String
+    /// The closed category Core attached to the code. An unknown category from Core becomes `.internal`.
     public let category: ErrorCategory
     /// Where in the app's value Core found the fault (a manifest, scope or bind), when it says.
     public let path: String?
+    /// Integer seconds to wait before trying again. Present only on the hourly app-paid `rate_limited` refusal.
     public let retryAfter: UInt64?
     init(code: String, message: String, category: ErrorCategory, path: String? = nil, retryAfter: UInt64? = nil) {
         self.code = code; self.message = message; self.category = category; self.path = path; self.retryAfter = retryAfter
@@ -34,6 +42,7 @@ public struct CrocheError: Error, Sendable, CustomStringConvertible {
         else if let e = error as? CoreApiError { self.init(e) }
         else { self.init(code: "internal", message: "\(error)", category: .internal) }
     }
+    /// `code: message`.
     public var description: String { "\(code): \(message)" }
 }
 
@@ -51,7 +60,7 @@ func blocking<T: Sendable>(_ body: @escaping @Sendable () throws -> T) async thr
 
 /// As `blocking`, with a Core token the awaiting Task's cancellation fires (APP-API: cancelling
 /// the Task is Swift's signal). A fresh token even when nothing cancels: Core requires one.
-/// Where the app's async code runs when Core calls it (a tool's execute, a custom StoragePal), where
+/// Where the app's async code runs when Core calls it (a tool's execute, a custom StateStore), where
 /// the OS has task executors: GCD threads apart from Swift's cooperative pool, so app code that
 /// blocks its thread never starves the SDK's own work or another call (#342).
 @available(macOS 15.0, iOS 18.0, tvOS 18.0, watchOS 11.0, *)

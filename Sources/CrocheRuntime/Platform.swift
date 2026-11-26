@@ -7,7 +7,7 @@ import Darwin
 
 // Platform Abstraction Layer. The Rust Core decides; these perform what only the platform
 // can: keep a credential in hardware-backed storage, and vouch for the app binary.
-// See docs/MOBILE-SDK-AND-PAL.md.
+// See docs/hld/surface-and-hosts.md.
 
 /// Where the Runtime credential lives, apart from the general state file. load returns an
 /// object (empty when nothing is stored). save replaces the whole object atomically.
@@ -79,32 +79,6 @@ final class SchedulerClaims: @unchecked Sendable {
     }
     func release(_ identity: String, by: AnyObject) { lock.withLock { if holders[identity] === by { holders[identity] = nil } } }
     func held(_ identity: String) -> Bool { lock.withLock { holders[identity] != nil } }
-}
-
-/// One background run the OS granted (a BGTaskScheduler launch): opens or reaches the app's
-/// Runtime, delivers what is due, and reports whether that finished. `expire()` (the OS ending
-/// background time) cancels this run's own delivery, waiting behind another turn or running,
-/// never another turn of the Runtime (Atlas, #323 P1-1); after the run ended it does nothing.
-/// The delivery's notes stay pending, registered again, for the next run or foreground.
-final class BackgroundDelivery: @unchecked Sendable {
-    private let open: @Sendable () async throws -> AgentEngine
-    private let lock = NSLock()
-    private var task: Task<Void, Never>?
-    private var expired = false
-    init(open: @escaping @Sendable () async throws -> AgentEngine) { self.open = open }
-    func start(_ done: @escaping @Sendable (Bool) -> Void) {
-        let open = self.open
-        let task = Task {
-            let runtime: AgentEngine
-            do { runtime = try await open() } catch { done(false); return }
-            // Cancelling this Task cancels this delivery only (`deliverDue`). Expired before it
-            // began, it is cancelled at once, and its notes are registered again.
-            let result = try? await runtime.deliverDue()
-            done(!Task.isCancelled && (result.map { $0["ran"].bool != true || $0["delivered"].bool == true } ?? false))
-        }
-        if lock.withLock({ self.task = task; return expired }) { task.cancel() }
-    }
-    func expire() { lock.withLock { expired = true; return task }?.cancel() }
 }
 
 /// A 0600 file beside the state file. For hosts without a secret store (Linux, tests,

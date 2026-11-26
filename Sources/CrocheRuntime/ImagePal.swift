@@ -115,7 +115,7 @@ final class NativeImagePal: @unchecked Sendable {
 
     /// Decodes `bytes` (no MIME selects a decoder) into private RGBA8 pixels. `hasAlpha` is true
     /// only when a pixel is not opaque, never because the format could carry alpha.
-    func decode(_ bytes: Data, _ options: PalImageDecodeOptions, _ cancel: CancelToken) throws -> PalDecodedImage {
+    func decode(_ bytes: Data, _ options: ImageDecodeOptions, _ cancel: CancelToken) throws -> DecodedImage {
         try Self.check(cancel)
         #if canImport(ImageIO)
         let image = try Self.decodePixels(bytes, frame: Int(options.frame), orient: options.applyOrientation, cancel)
@@ -127,14 +127,14 @@ final class NativeImagePal: @unchecked Sendable {
         }
         // A cancel that lands after the store still wins; the handle is not leaked.
         if cancel.isCancelled() { releaseDecoded(handle); throw Self.cancelled }
-        return PalDecodedImage(handle: handle, width: UInt32(image.width), height: UInt32(image.height), hasAlpha: hasAlpha)
+        return DecodedImage(handle: handle, width: UInt32(image.width), height: UInt32(image.height), hasAlpha: hasAlpha)
         #else
         throw LegacyCrocheError("invalid_input", "The image could not be decoded.")
         #endif
     }
 
     /// Encodes a decoded handle at exactly `width`×`height`. `quality` (0...1) applies to JPEG.
-    func render(_ request: PalImageRenderRequest, _ cancel: CancelToken) throws -> Data {
+    func render(_ request: ImageRenderRequest, _ cancel: CancelToken) throws -> Data {
         try Self.check(cancel)
         #if canImport(ImageIO)
         guard let image = lock.withLock({ decoded[request.handle] }),

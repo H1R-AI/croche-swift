@@ -1012,7 +1012,7 @@ public protocol CoreAgentProtocol: AnyObject, Sendable {
     
     func cancel(inputId: String?) throws 
     
-    func clearHistory() throws 
+    func clearHistory(optionsJson: String?) throws 
     
     func decide(inputJson: String, optionsJson: String?, cancel: CancelToken?) throws  -> String
     
@@ -1026,15 +1026,18 @@ public protocol CoreAgentProtocol: AnyObject, Sendable {
     
     func memoryEnabled(on: Bool) throws 
     
-    func memoryList() throws  -> String
+    /**
+     * JSON `{items, cursor?}`: one page of the memory facts by fact id.
+     */
+    func memoryList(optionsJson: String?) throws  -> String
     
-    func request(inputJson: String, images: [CoreImageInput], optionsJson: String?, cancel: CancelToken?) throws  -> String
+    func request(inputJson: String, images: [CoreAttachmentInput], optionsJson: String?, cancel: CancelToken?) throws  -> String
     
     func resetTools() throws 
     
     func resetWiki() throws 
     
-    func send(inputJson: String, images: [CoreImageInput], optionsJson: String?, cancel: CancelToken?) throws  -> String
+    func send(inputJson: String, images: [CoreAttachmentInput], optionsJson: String?, cancel: CancelToken?) throws  -> String
     
     func setTools(scopeJson: String) throws 
     
@@ -1043,6 +1046,19 @@ public protocol CoreAgentProtocol: AnyObject, Sendable {
     func shutdown() throws 
     
     func subscribe(selectionJson: String, eventSink: CoreEventSink) throws  -> CoreSubscription
+    
+    func attachment(id: String) throws  -> String
+    
+    func copyAttachment(sourceJson: String) throws  -> String
+    
+    func deleteAttachment(id: String) throws 
+    
+    /**
+     * JSON `{items, cursor?}`: one page of the app-held attachments, newest first.
+     */
+    func listAttachments(optionsJson: String?) throws  -> String
+    
+    func releaseAttachment(id: String) throws 
     
 }
 open class CoreAgent: CoreAgentProtocol, @unchecked Sendable {
@@ -1107,10 +1123,11 @@ open func cancel(inputId: String?)throws   {try rustCallWithError(FfiConverterTy
 }
 }
     
-open func clearHistory()throws   {try rustCallWithError(FfiConverterTypeCoreApiError_lift) {
+open func clearHistory(optionsJson: String?)throws   {try rustCallWithError(FfiConverterTypeCoreApiError_lift) {
         uniffiCallStatus in
     uniffi_croche_ffi_fn_method_coreagent_clear_history(
-            self.uniffiCloneHandle(),uniffiCallStatus
+            self.uniffiCloneHandle(),
+        FfiConverterOptionString.lower(optionsJson),uniffiCallStatus
     )
 }
 }
@@ -1171,22 +1188,26 @@ open func memoryEnabled(on: Bool)throws   {try rustCallWithError(FfiConverterTyp
 }
 }
     
-open func memoryList()throws  -> String  {
+    /**
+     * JSON `{items, cursor?}`: one page of the memory facts by fact id.
+     */
+open func memoryList(optionsJson: String?)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreApiError_lift) {
         uniffiCallStatus in
     uniffi_croche_ffi_fn_method_coreagent_memory_list(
-            self.uniffiCloneHandle(),uniffiCallStatus
+            self.uniffiCloneHandle(),
+        FfiConverterOptionString.lower(optionsJson),uniffiCallStatus
     )
 })
 }
     
-open func request(inputJson: String, images: [CoreImageInput], optionsJson: String?, cancel: CancelToken?)throws  -> String  {
+open func request(inputJson: String, images: [CoreAttachmentInput], optionsJson: String?, cancel: CancelToken?)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreApiError_lift) {
         uniffiCallStatus in
     uniffi_croche_ffi_fn_method_coreagent_request(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(inputJson),
-        FfiConverterSequenceTypeCoreImageInput.lower(images),
+        FfiConverterSequenceTypeCoreAttachmentInput.lower(images),
         FfiConverterOptionString.lower(optionsJson),
         FfiConverterOptionTypeCancelToken.lower(cancel),uniffiCallStatus
     )
@@ -1209,13 +1230,13 @@ open func resetWiki()throws   {try rustCallWithError(FfiConverterTypeCoreApiErro
 }
 }
     
-open func send(inputJson: String, images: [CoreImageInput], optionsJson: String?, cancel: CancelToken?)throws  -> String  {
+open func send(inputJson: String, images: [CoreAttachmentInput], optionsJson: String?, cancel: CancelToken?)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreApiError_lift) {
         uniffiCallStatus in
     uniffi_croche_ffi_fn_method_coreagent_send(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(inputJson),
-        FfiConverterSequenceTypeCoreImageInput.lower(images),
+        FfiConverterSequenceTypeCoreAttachmentInput.lower(images),
         FfiConverterOptionString.lower(optionsJson),
         FfiConverterOptionTypeCancelToken.lower(cancel),uniffiCallStatus
     )
@@ -1257,6 +1278,57 @@ open func subscribe(selectionJson: String, eventSink: CoreEventSink)throws  -> C
         FfiConverterTypeCoreEventSink_lower(eventSink),uniffiCallStatus
     )
 })
+}
+    
+open func attachment(id: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreApiError_lift) {
+        uniffiCallStatus in
+    uniffi_croche_ffi_fn_method_coreagent_attachment(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+})
+}
+    
+open func copyAttachment(sourceJson: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreApiError_lift) {
+        uniffiCallStatus in
+    uniffi_croche_ffi_fn_method_coreagent_copy_attachment(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(sourceJson),uniffiCallStatus
+    )
+})
+}
+    
+open func deleteAttachment(id: String)throws   {try rustCallWithError(FfiConverterTypeCoreApiError_lift) {
+        uniffiCallStatus in
+    uniffi_croche_ffi_fn_method_coreagent_delete_attachment(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * JSON `{items, cursor?}`: one page of the app-held attachments, newest first.
+     */
+open func listAttachments(optionsJson: String?)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreApiError_lift) {
+        uniffiCallStatus in
+    uniffi_croche_ffi_fn_method_coreagent_list_attachments(
+            self.uniffiCloneHandle(),
+        FfiConverterOptionString.lower(optionsJson),uniffiCallStatus
+    )
+})
+}
+    
+open func releaseAttachment(id: String)throws   {try rustCallWithError(FfiConverterTypeCoreApiError_lift) {
+        uniffiCallStatus in
+    uniffi_croche_ffi_fn_method_coreagent_release_attachment(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+}
 }
     
 
@@ -1302,6 +1374,206 @@ public func FfiConverterTypeCoreAgent_lift(_ handle: UInt64) throws -> CoreAgent
 #endif
 public func FfiConverterTypeCoreAgent_lower(_ value: CoreAgent) -> UInt64 {
     return FfiConverterTypeCoreAgent.lower(value)
+}
+
+
+
+
+
+
+public protocol CoreAttachmentReader: AnyObject, Sendable {
+    
+    func attachment(id: String) throws  -> String
+    
+}
+open class CoreAttachmentReaderImpl: CoreAttachmentReader, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_croche_ffi_fn_clone_coreattachmentreader(self.handle, $0) }
+    }
+    // No primary constructor declared for this class.
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_croche_ffi_fn_free_coreattachmentreader(handle, $0) }
+    }
+
+    
+
+    
+open func attachment(id: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreApiError_lift) {
+        uniffiCallStatus in
+    uniffi_croche_ffi_fn_method_coreattachmentreader_attachment(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+})
+}
+    
+
+    
+}
+
+
+
+// Put the implementation in a struct so we don't pollute the top-level namespace
+fileprivate struct UniffiCallbackInterfaceCoreAttachmentReader {
+
+    // Create the VTable using a series of closures.
+    // Swift automatically converts these into C callback functions.
+    //
+    // Store the vtable directly.
+    static let vtable: UniffiVTableCallbackInterfaceCoreAttachmentReader = UniffiVTableCallbackInterfaceCoreAttachmentReader(
+        uniffiFree: { (uniffiHandle: UInt64) -> () in
+            do {
+                try FfiConverterTypeCoreAttachmentReader.handleMap.remove(handle: uniffiHandle)
+            } catch {
+                print("Uniffi callback interface CoreAttachmentReader: handle missing in uniffiFree")
+            }
+        },
+        uniffiClone: { (uniffiHandle: UInt64) -> UInt64 in
+            do {
+                return try FfiConverterTypeCoreAttachmentReader.handleMap.clone(handle: uniffiHandle)
+            } catch {
+                fatalError("Uniffi callback interface CoreAttachmentReader: handle missing in uniffiClone")
+            }
+        },
+        attachment: { (
+            uniffiHandle: UInt64,
+            id: RustBuffer,
+            uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            let makeCall = {
+                () throws -> String in
+                guard let uniffiObj = try? FfiConverterTypeCoreAttachmentReader.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return try uniffiObj.attachment(
+                     id: try FfiConverterString.lift(id)
+                )
+            }
+
+            
+            let writeReturn = { uniffiOutReturn.pointee = FfiConverterString.lower($0) }
+            uniffiTraitInterfaceCallWithError(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn,
+                lowerError: FfiConverterTypeCoreApiError_lower
+            )
+        }
+    )
+
+    // Rust stores this pointer for future callback invocations, so it must live
+    // for the process lifetime (not just for the init function call).
+    //
+    // `nonisolated(unsafe)` is needed under Swift 6 strict concurrency.
+    // This is safe because the pointee is initialized once during static init
+    // and never mutated by either side of the FFI.  Its fields are C function pointers.
+    nonisolated(unsafe) static let vtablePtr: UnsafePointer<UniffiVTableCallbackInterfaceCoreAttachmentReader> = {
+        let ptr = UnsafeMutablePointer<UniffiVTableCallbackInterfaceCoreAttachmentReader>.allocate(capacity: 1)
+        ptr.initialize(to: vtable)
+        return UnsafePointer(ptr)
+    }()
+}
+
+private func uniffiCallbackInitCoreAttachmentReader() {
+    uniffi_croche_ffi_fn_init_callback_vtable_coreattachmentreader(UniffiCallbackInterfaceCoreAttachmentReader.vtablePtr)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCoreAttachmentReader: FfiConverter {
+    fileprivate static let handleMap = UniffiHandleMap<CoreAttachmentReader>()
+
+    typealias FfiType = UInt64
+    typealias SwiftType = CoreAttachmentReader
+
+    public static func lift(_ handle: UInt64) throws -> CoreAttachmentReader {
+        if ((handle & 1) == 0) {
+            // Rust-generated handle, construct a new class that uses the handle to implement the
+            // interface
+            return CoreAttachmentReaderImpl(unsafeFromHandle: handle)
+        } else {
+            // Swift-generated handle, get the object from the handle map
+            return try handleMap.remove(handle: handle)
+        }
+    }
+
+    public static func lower(_ value: CoreAttachmentReader) -> UInt64 {
+         if let rustImpl = value as? CoreAttachmentReaderImpl {
+             // Rust-implemented object.  Clone the handle and return it
+            return rustImpl.uniffiCloneHandle()
+         } else {
+            // Swift object, generate a new vtable handle and return that.
+            return handleMap.insert(obj: value)
+         }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CoreAttachmentReader {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: CoreAttachmentReader, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCoreAttachmentReader_lift(_ handle: UInt64) throws -> CoreAttachmentReader {
+    return try FfiConverterTypeCoreAttachmentReader.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCoreAttachmentReader_lower(_ value: CoreAttachmentReader) -> UInt64 {
+    return FfiConverterTypeCoreAttachmentReader.lower(value)
 }
 
 
@@ -1444,7 +1716,10 @@ public protocol CoreCrocheProtocol: AnyObject, Sendable {
     
     func agent(id: String, scopeJson: String?) throws  -> CoreAgent
     
-    func agentIds() throws  -> [String]
+    /**
+     * `croche.allowance.set(limit)`: JSON credits or `null` (Studio's default).
+     */
+    func allowanceSet(limitJson: String) throws 
     
     func debugAttach(optionsJson: String) throws  -> String
     
@@ -1456,11 +1731,28 @@ public protocol CoreCrocheProtocol: AnyObject, Sendable {
     
     func shutdown() throws 
     
-    func wikiList() throws  -> String
+    /**
+     * Show how Croche Cloud verified this installation; read-only.
+     */
+    func verification() throws  -> String
+    
+    /**
+     * JSON `{items, cursor?}`: one page of the app's wiki documents by path.
+     */
+    func wikiList(optionsJson: String?) throws  -> String
     
     func wikiPut(docJson: String) throws 
     
     func wikiRemove(path: String) throws 
+    
+    func attachment(id: String) throws  -> String
+    
+    func deleteAttachment(id: String) throws 
+    
+    /**
+     * JSON `{items, cursor?}`: one page of the app-held attachments, newest first.
+     */
+    func listAttachments(optionsJson: String?) throws  -> String
     
     func runTool(name: String, argsJson: String, optionsJson: String, cancel: CancelToken?) throws  -> String
     
@@ -1550,13 +1842,16 @@ open func agent(id: String, scopeJson: String?)throws  -> CoreAgent  {
 })
 }
     
-open func agentIds()throws  -> [String]  {
-    return try  FfiConverterSequenceString.lift(try rustCallWithError(FfiConverterTypeCoreApiError_lift) {
+    /**
+     * `croche.allowance.set(limit)`: JSON credits or `null` (Studio's default).
+     */
+open func allowanceSet(limitJson: String)throws   {try rustCallWithError(FfiConverterTypeCoreApiError_lift) {
         uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_corecroche_agent_ids(
-            self.uniffiCloneHandle(),uniffiCallStatus
+    uniffi_croche_ffi_fn_method_corecroche_allowance_set(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(limitJson),uniffiCallStatus
     )
-})
+}
 }
     
 open func debugAttach(optionsJson: String)throws  -> String  {
@@ -1605,11 +1900,27 @@ open func shutdown()throws   {try rustCallWithError(FfiConverterTypeCoreApiError
 }
 }
     
-open func wikiList()throws  -> String  {
+    /**
+     * Show how Croche Cloud verified this installation; read-only.
+     */
+open func verification()throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreApiError_lift) {
+        uniffiCallStatus in
+    uniffi_croche_ffi_fn_method_corecroche_verification(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * JSON `{items, cursor?}`: one page of the app's wiki documents by path.
+     */
+open func wikiList(optionsJson: String?)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreApiError_lift) {
         uniffiCallStatus in
     uniffi_croche_ffi_fn_method_corecroche_wiki_list(
-            self.uniffiCloneHandle(),uniffiCallStatus
+            self.uniffiCloneHandle(),
+        FfiConverterOptionString.lower(optionsJson),uniffiCallStatus
     )
 })
 }
@@ -1630,6 +1941,38 @@ open func wikiRemove(path: String)throws   {try rustCallWithError(FfiConverterTy
         FfiConverterString.lower(path),uniffiCallStatus
     )
 }
+}
+    
+open func attachment(id: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreApiError_lift) {
+        uniffiCallStatus in
+    uniffi_croche_ffi_fn_method_corecroche_attachment(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+})
+}
+    
+open func deleteAttachment(id: String)throws   {try rustCallWithError(FfiConverterTypeCoreApiError_lift) {
+        uniffiCallStatus in
+    uniffi_croche_ffi_fn_method_corecroche_delete_attachment(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * JSON `{items, cursor?}`: one page of the app-held attachments, newest first.
+     */
+open func listAttachments(optionsJson: String?)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreApiError_lift) {
+        uniffiCallStatus in
+    uniffi_croche_ffi_fn_method_corecroche_list_attachments(
+            self.uniffiCloneHandle(),
+        FfiConverterOptionString.lower(optionsJson),uniffiCallStatus
+    )
+})
 }
     
 open func runTool(name: String, argsJson: String, optionsJson: String, cancel: CancelToken?)throws  -> String  {
@@ -2058,1606 +2401,27 @@ public func FfiConverterTypeCoreEventSink_lower(_ value: CoreEventSink) -> UInt6
 
 
 
-/**
- * `Croche`: the project, open. Its agents are `CoreRuntime`s. Every method blocks the calling
- * thread: call from a background thread.
- */
-public protocol CoreProjectProtocol: AnyObject, Sendable {
-    
-    /**
-     * Open a declared agent; instance patches use agent_with_options.
-     */
-    func agent(id: String?, onEvent: EventListener?) throws  -> CoreRuntime
-    
-    func agentIds()  -> [String]
-    
-    /**
-     * `agent(id, {instance?, config?, handlers?})` (#406): `options` is that JSON. Core validates
-     * admission, as the web binding's `agentWithOptions` does.
-     */
-    func agentWithOptions(id: String?, options: String, onEvent: EventListener?) throws  -> CoreRuntime
-    
-    /**
-     * JSON `app_config_applied` without overrides: which base the agents take.
-     */
-    func applied()  -> String
-    
-    /**
-     * Closes every agent, then the project.
-     */
-    func close() 
-    
-    /**
-     * The Croche user id (`usr_…`): None until an open agent has registered.
-     */
-    func crocheUserId()  -> String?
-    
-    func deleteData(options: String) throws 
-    
-    func installationId()  -> String?
-    
-    func listInstances(agentId: String) throws  -> String
-    
-    func user()  -> String?
-    
-}
-/**
- * `Croche`: the project, open. Its agents are `CoreRuntime`s. Every method blocks the calling
- * thread: call from a background thread.
- */
-open class CoreProject: CoreProjectProtocol, @unchecked Sendable {
-    fileprivate let handle: UInt64
-
-    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    public struct NoHandle {
-        public init() {}
-    }
-
-    // TODO: We'd like this to be `private` but for Swifty reasons,
-    // we can't implement `FfiConverter` without making this `required` and we can't
-    // make it `required` without making it `public`.
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    required public init(unsafeFromHandle handle: UInt64) {
-        self.handle = handle
-    }
-
-    // This constructor can be used to instantiate a fake object.
-    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
-    //
-    // - Warning:
-    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    public init(noHandle: NoHandle) {
-        self.handle = 0
-    }
-
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    public func uniffiCloneHandle() -> UInt64 {
-        return try! rustCall { uniffi_croche_ffi_fn_clone_coreproject(self.handle, $0) }
-    }
-    // No primary constructor declared for this class.
-
-    deinit {
-        if handle == 0 {
-            // Mock objects have handle=0 don't try to free them
-            return
-        }
-
-        try! rustCall { uniffi_croche_ffi_fn_free_coreproject(handle, $0) }
-    }
-
-    
-    /**
-     * Checks the user and the bundled config, runs the handler census, reads or mints the
-     * project record and selects the base config. `on_usage` observes every agent from its open;
-     * `on_debug` observes every agent's debug entries from its open (visibility: the host's
-     * `debugVisibility`), as `onDebugEvent` does on TypeScript.
-     */
-public static func `open`(pals: HostPalFactory, options: ProjectOpenOptions, onUsage: EventListener? = nil, onDebug: EventListener? = nil)throws  -> CoreProject  {
-    return try  FfiConverterTypeCoreProject_lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_constructor_coreproject_open(
-        FfiConverterTypeHostPalFactory_lower(pals),
-        FfiConverterTypeProjectOpenOptions_lower(options),
-        FfiConverterOptionTypeEventListener.lower(onUsage),
-        FfiConverterOptionTypeEventListener.lower(onDebug),uniffiCallStatus
-    )
-})
-}
-    
-
-    
-    /**
-     * Open a declared agent; instance patches use agent_with_options.
-     */
-open func agent(id: String? = nil, onEvent: EventListener? = nil)throws  -> CoreRuntime  {
-    return try  FfiConverterTypeCoreRuntime_lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreproject_agent(
-            self.uniffiCloneHandle(),
-        FfiConverterOptionString.lower(id),
-        FfiConverterOptionTypeEventListener.lower(onEvent),uniffiCallStatus
-    )
-})
-}
-    
-open func agentIds() -> [String]  {
-    return try!  FfiConverterSequenceString.lift(try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreproject_agent_ids(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * `agent(id, {instance?, config?, handlers?})` (#406): `options` is that JSON. Core validates
-     * admission, as the web binding's `agentWithOptions` does.
-     */
-open func agentWithOptions(id: String? = nil, options: String, onEvent: EventListener? = nil)throws  -> CoreRuntime  {
-    return try  FfiConverterTypeCoreRuntime_lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreproject_agent_with_options(
-            self.uniffiCloneHandle(),
-        FfiConverterOptionString.lower(id),
-        FfiConverterString.lower(options),
-        FfiConverterOptionTypeEventListener.lower(onEvent),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * JSON `app_config_applied` without overrides: which base the agents take.
-     */
-open func applied() -> String  {
-    return try!  FfiConverterString.lift(try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreproject_applied(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * Closes every agent, then the project.
-     */
-open func close()  {try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreproject_close(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-}
-}
-    
-    /**
-     * The Croche user id (`usr_…`): None until an open agent has registered.
-     */
-open func crocheUserId() -> String?  {
-    return try!  FfiConverterOptionString.lift(try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreproject_croche_user_id(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-open func deleteData(options: String)throws   {try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreproject_delete_data(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(options),uniffiCallStatus
-    )
-}
-}
-    
-open func installationId() -> String?  {
-    return try!  FfiConverterOptionString.lift(try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreproject_installation_id(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-open func listInstances(agentId: String)throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreproject_list_instances(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(agentId),uniffiCallStatus
-    )
-})
-}
-    
-open func user() -> String?  {
-    return try!  FfiConverterOptionString.lift(try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreproject_user(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-
-    
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public struct FfiConverterTypeCoreProject: FfiConverter {
-    typealias FfiType = UInt64
-    typealias SwiftType = CoreProject
-
-    public static func lift(_ handle: UInt64) throws -> CoreProject {
-        return CoreProject(unsafeFromHandle: handle)
-    }
-
-    public static func lower(_ value: CoreProject) -> UInt64 {
-        return value.uniffiCloneHandle()
-    }
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CoreProject {
-        let handle: UInt64 = try readInt(&buf)
-        return try lift(handle)
-    }
-
-    public static func write(_ value: CoreProject, into buf: inout [UInt8]) {
-        writeInt(&buf, lower(value))
-    }
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeCoreProject_lift(_ handle: UInt64) throws -> CoreProject {
-    return try FfiConverterTypeCoreProject.lift(handle)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeCoreProject_lower(_ value: CoreProject) -> UInt64 {
-    return FfiConverterTypeCoreProject.lower(value)
-}
-
-
-
-
-
-
-/**
- * One Croche Runtime. Every method blocks the calling thread: call from a background thread.
- */
-public protocol CoreRuntimeProtocol: AnyObject, Sendable {
-    
-    func agentId()  -> String
-    
-    /**
-     * Internal: deletes archived turns, all of them without a range.
-     */
-    func archiveClear(from: UInt64?, to: UInt64?) throws 
-    
-    /**
-     * Internal until `memory history` (B3): turns `from..=to` from the archive, as
-     * `{"records":[...]}` JSON. `archive_unavailable` when the host keeps none.
-     */
-    func archiveRead(from: UInt64, to: UInt64) throws  -> String
-    
-    /**
-     * Admits a clear now, on the calling thread, and returns without waiting for it: the
-     * clear takes its place among the Runtime's operations here (behind a running turn, ahead
-     * of every send begun after this returns), and `PendingClear.finish` waits for it to be done.
-     * Reservation only: no poll, so no storage or other host call runs on the caller (a clear
-     * that drops held sends rewrites their record, and the host's storage is synchronous). Never
-     * blocks: callable on any thread (#346).
-     */
-    func beginClearHistory()  -> PendingClear
-    
-    /**
-     * Admits a send now, on the calling thread, and returns without waiting for its turn:
-     * sends begun one after another are admitted in that order (their place among held sends,
-     * and their order in a shared turn), whatever threads then wait for them. A held send is
-     * announced (`input.queued`) once the held record lists it: here, unless another thread's
-     * write of the record is in flight, else in `wait`. It fails only for its arguments; every
-     * outcome of the send, a refusal included, comes from `PendingSend.wait`. Never blocks on
-     * a turn: callable on any thread.
-     */
-    func beginSend(input: String, cancel: CancelToken?, responseFormat: String?) throws  -> PendingSend
-    
-    /**
-     * Cancels the input `id` (`Runtime::cancel`), returning once that is durable (call off the
-     * main thread): still queued, it leaves and ends `cancelled`; carried into the running
-     * unit, that unit stops and every input it carried ends `cancelled`; settled, or cancelled
-     * already, nothing changes. `unknown_id` when no receipt or held send has that id.
-     */
-    func cancel(id: String) throws 
-    
-    /**
-     * Stops the running unit only (`Runtime::cancel_turn`); sends held behind it then run as
-     * the next turn (use a send's `CancelToken` to cancel one, held or running). It stops at the
-     * call and returns at once: callable on the main thread.
-     */
-    func cancelTurn() 
-    
-    func clearHistory() throws 
-    
-    /**
-     * Drops the sends held behind the running turn (each ends `cancelled`); returns how many,
-     * once the held record no longer lists them.
-     */
-    func clearQueued() throws  -> UInt32
-    
-    /**
-     * Finishes a paid call in flight, cuts Cloud waits short and releases the store. Called
-     * from an observer, it returns at once: the operation that observer runs in is cancelled
-     * and releases the store as it ends.
-     */
-    func close() 
-    
-    /**
-     * That projection gets nothing more, and its `history` fails; the hub goes on.
-     */
-    func closeProjection(id: UInt64) 
-    
-    /**
-     * Whether this open created the store (#406).
-     */
-    func created()  -> Bool
-    
-    /**
-     * Delivers the agent's scheduled notes that are due, as one turn: `{ran: false}` when
-     * none is (no turn, no cost) or one is already being delivered (`inFlight`), else
-     * `{ran: true, ids, delivered, turn}`. Call it from the timer `schedule` armed and at every
-     * foreground. `cancel` stops this delivery only: queued, it leaves without running; running,
-     * its turn stops (its notes stay pending); fired after it ended, it does nothing. Never
-     * another turn, unlike `cancel()`.
-     */
-    func deliverDue(cancel: CancelToken?) throws  -> String
-    
-    func effectiveConfig() throws  -> String
-    
-    func flush() throws 
-    
-    /**
-     * One page of older messages, delivered to the projection's listener as a `page` event at
-     * its place in the stream; returns once it is handed over (call off the main thread). The
-     * place is taken when this is called. `limit` is 1..=256; `before` is a message's
-     * `firstSeq`, by default the oldest the projection loaded (the cursor form needs it). A
-     * projection that ended is `invalid_configuration`; a closed Runtime is `closed`.
-     */
-    func history(id: UInt64, before: UInt64?, limit: UInt32) throws 
-    
-    /**
-     * Status, display history, memory, budget and tools.
-     */
-    func inspect() throws  -> String
-    
-    /**
-     * The instance key (#406); None for the main agent.
-     */
-    func instance()  -> String?
-    
-    func isClosed()  -> Bool
-    
-    /**
-     * The message log's identity: a cursor `{logId, seq}` from another log is not resumed.
-     */
-    func logId() throws  -> String
-    
-    /**
-     * One round of background upkeep. Never fails: the result says what happened.
-     */
-    func maintain(force: Bool)  -> String
-    
-    /**
-     * Removes every item (the conversation stays); `{cleared}` as JSON.
-     */
-    func memoryClear() throws  -> String
-    
-    /**
-     * Removes one memory id and its earlier versions, not conversation context.
-     */
-    func memoryDelete(id: String) throws  -> String
-    
-    /**
-     * Model-written memories and the enabled choice: `{enabled, items}` as JSON.
-     * The conversation summary is not a memory item.
-     */
-    func memoryExport() throws  -> String
-    
-    /**
-     * This person's model-written memories and replacement links, as a JSON array.
-     */
-    func memoryList() throws  -> String
-    
-    /**
-     * Turns memory on or off for this person; the choice outlives `clear_history`. `null` as
-     * JSON once applied, or `{deferred: true}`: called while another operation ran, accepted
-     * and applied when it ends.
-     */
-    func memorySetEnabled(enabled: Bool) throws  -> String
-    
-    func mode()  -> String?
-    
-    func name()  -> String?
-    
-    /**
-     * The canonical stream (S1), as JSON events: `on_event` receives each one in order, before
-     * any projection does; `on_end` once, `{code, message}`, when the stream ends (the Runtime
-     * closed, or its storage failed). One hub per Runtime: a second `observe` fails
-     * `invalid_configuration`. A thin exposure of `Runtime::observe`, as the WASM's (#380).
-     */
-    func observe(onEvent: EventListener, onEnd: EventListener) throws 
-    
-    /**
-     * The scoped read for a same-id `request` (S2): `captured` is called once, now, with the
-     * input's disposition at the committed head (`{head, floor, status, idle, …}`); then this
-     * returns JSON `{messages, gap?}`: the retained `message.end`s that `id` caused from
-     * `from_seq` on, `gap` when some are gone (call off the main thread).
-     */
-    func readOutcome(id: String, fromSeq: UInt64, captured: EventListener) throws  -> String
-    
-    /**
-     * Hands the pending set to the host's `schedule` again: after an OS run, whose request the
-     * OS spent, and after a delivery that changed nothing. A refusal is reported as
-     * `schedule.degraded` and returned.
-     */
-    func reschedule() throws 
-    
-    /**
-     * Private binding handshake: reserve on the caller's thread before native capture.
-     */
-    func reserveSend() throws  -> CoreSendEntry
-    
-    /**
-     * The agent's pending scheduled notes: `{pending: [{id, at, note}], due}`.
-     */
-    func schedules() throws  -> String
-    
-    /**
-     * The app projection on the hub (needs `observe` first). `selection` is JSON
-     * `{"initialMessages": n}` (0..=256, default 50) or `{"after": {"logId", "seq"}}`. It
-     * replaces the live projection, which gets nothing more; returns its id for `history` and
-     * `close_projection`. Selection and filtering are the Core's.
-     */
-    func select(selection: String, onEvent: EventListener) throws  -> UInt64
-    
-    /**
-     * Accepts the input durably and returns its receipt JSON, `{id, status, seq}` (S1,
-     * `Runtime::send`); its turn's events then come on the stream (`observe`), and the turn runs
-     * on whatever the caller does. `cancel` applies only before acceptance. Returns at the
-     * acceptance commit, never waiting for the model or tools (call off the main thread). The
-     * same `id` again returns the stored receipt and runs nothing. Throws only without an
-     * acceptance: a failure after it is the input's status on the stream.
-     */
-    func send(input: String, cancel: CancelToken?, responseFormat: String?) throws  -> String
-    
-    /**
-     * Transitional (Keel #396 6092462804): today's turn-result send, until the Swift and Kotlin
-     * SDKs move to the receipt `send` (S3 Phase 2), as the WASM's `sendForResult`. Runs one turn
-     * to its end; the same input `id` again returns the same result. `cancel` cancels this turn
-     * only, and is never missed: one fired before the send starts cancels it.
-     * `response_format`: structured output as JSON text, OpenAI's shape; the result's `output`
-     * is the reply as JSON the Core checked against it. Equal to `begin_send` then `wait`.
-     */
-    func sendForResult(input: String, cancel: CancelToken?, responseFormat: String?) throws  -> String
-    
-    func setDebugObserver(observer: EventListener?, full: Bool) throws 
-    
-    /**
-     * Receives at-most-once durable-change hints (`{id, source, action}`) as JSON.
-     * A crash can lose a hint; `memory_list()` is the source of truth.
-     */
-    func setMemoryObserver(observer: EventListener?) 
-    
-    /**
-     * A mode declared for this agent, or None for no mode.
-     */
-    func setMode(mode: String?) throws 
-    
-    /**
-     * ABI only, for the legacy hosts' `setTools(declarations)` until they move to the factory
-     * agent; never in a public SDK type. Refused on a factory agent. Deleted by 2026-10-16
-     * (Keel #381 6079439608, delete-list item 12).
-     */
-    func setToolDeclarations(tools: String) throws 
-    
-    /**
-     * Which effective tools the model may see, by name; None shows every one (#339 6075169212).
-     */
-    func setTools(visible: [String]?) throws 
-    
-    func setUsageObserver(observer: EventListener?) 
-    
-    func status() throws  -> String
-    
-    func sync() throws 
-    
-    /**
-     * The host's upkeep timer fired.
-     */
-    func tick() 
-    
-    /**
-     * Detaches the hub and its projection; neither is called again, and no end is sent.
-     */
-    func unobserve() 
-    
-    func visibleTools()  -> [String]?
-    
-    /**
-     * When the Runtime next wants upkeep, epoch ms.
-     */
-    func wakeAt()  -> Double?
-    
-    /**
-     * Removes every one of this user's own documents; `{cleared}` as JSON.
-     */
-    func wikiClearUser() throws  -> String
-    
-    /**
-     * Documents under `folder` (all when nil): `[{path, title, summary?, characters, parts}]`.
-     */
-    func wikiList(folder: String?) throws  -> String
-    
-    /**
-     * Replaces every document with `[{path, markdown, agents?}]` (JSON). On an error nothing
-     * changes.
-     */
-    func wikiLoad(docs: String) throws 
-    
-    /**
-     * Adds documents or replaces those with the same path (`[{path, markdown}]`), atomically.
-     */
-    func wikiPut(docs: String) throws 
-    
-    /**
-     * Adds this user's own documents (stored with their state, at most 200 and 256 KB) or
-     * replaces those with the same path; `{documents, bytes}` as JSON once durable.
-     */
-    func wikiPutUser(docs: String) throws  -> String
-    
-    /**
-     * One part (1-based) of a document as `{path, title, part, parts, text}`, or `null`.
-     */
-    func wikiRead(path: String, part: UInt32) throws  -> String
-    
-    /**
-     * Removes one document; whether it existed.
-     */
-    func wikiRemove(path: String) throws  -> Bool
-    
-    /**
-     * Removes one of this user's own documents; `{removed}` as JSON.
-     */
-    func wikiRemoveUser(path: String) throws  -> String
-    
-    /**
-     * The best matches, at most `limit` (and 5): `[{path, title, snippet, score}]`.
-     */
-    func wikiSearch(query: String, limit: UInt32) throws  -> String
-    
-    /**
-     * `wiki_load`, answering what it installed: `{documents, bytes, digest}` (JSON).
-     */
-    func wikiSet(docs: String) throws  -> String
-    
-}
-/**
- * One Croche Runtime. Every method blocks the calling thread: call from a background thread.
- */
-open class CoreRuntime: CoreRuntimeProtocol, @unchecked Sendable {
-    fileprivate let handle: UInt64
-
-    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    public struct NoHandle {
-        public init() {}
-    }
-
-    // TODO: We'd like this to be `private` but for Swifty reasons,
-    // we can't implement `FfiConverter` without making this `required` and we can't
-    // make it `required` without making it `public`.
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    required public init(unsafeFromHandle handle: UInt64) {
-        self.handle = handle
-    }
-
-    // This constructor can be used to instantiate a fake object.
-    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
-    //
-    // - Warning:
-    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    public init(noHandle: NoHandle) {
-        self.handle = 0
-    }
-
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    public func uniffiCloneHandle() -> UInt64 {
-        return try! rustCall { uniffi_croche_ffi_fn_clone_coreruntime(self.handle, $0) }
-    }
-    // No primary constructor declared for this class.
-
-    deinit {
-        if handle == 0 {
-            // Mock objects have handle=0 don't try to free them
-            return
-        }
-
-        try! rustCall { uniffi_croche_ffi_fn_free_coreruntime(handle, $0) }
-    }
-
-    
-    /**
-     * Opens the Runtime stored for this configuration (or a new one) and owns its store
-     * until `close`. `on_event` receives every send's events. `on_usage` receives every paid
-     * call's cost from the start, open included: open charges and reports a call the process
-     * died during, and an observer attached afterwards would miss it.
-     */
-public static func `open`(pal: HostPal, config: String, options: RuntimeOpenOptions, onEvent: EventListener?, onUsage: EventListener? = nil)throws  -> CoreRuntime  {
-    return try  FfiConverterTypeCoreRuntime_lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_constructor_coreruntime_open(
-        FfiConverterTypeHostPal_lower(pal),
-        FfiConverterString.lower(config),
-        FfiConverterTypeRuntimeOpenOptions_lower(options),
-        FfiConverterOptionTypeEventListener.lower(onEvent),
-        FfiConverterOptionTypeEventListener.lower(onUsage),uniffiCallStatus
-    )
-})
-}
-    
-
-    
-open func agentId() -> String  {
-    return try!  FfiConverterString.lift(try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_agent_id(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * Internal: deletes archived turns, all of them without a range.
-     */
-open func archiveClear(from: UInt64?, to: UInt64?)throws   {try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_archive_clear(
-            self.uniffiCloneHandle(),
-        FfiConverterOptionUInt64.lower(from),
-        FfiConverterOptionUInt64.lower(to),uniffiCallStatus
-    )
-}
-}
-    
-    /**
-     * Internal until `memory history` (B3): turns `from..=to` from the archive, as
-     * `{"records":[...]}` JSON. `archive_unavailable` when the host keeps none.
-     */
-open func archiveRead(from: UInt64, to: UInt64)throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_archive_read(
-            self.uniffiCloneHandle(),
-        FfiConverterUInt64.lower(from),
-        FfiConverterUInt64.lower(to),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * Admits a clear now, on the calling thread, and returns without waiting for it: the
-     * clear takes its place among the Runtime's operations here (behind a running turn, ahead
-     * of every send begun after this returns), and `PendingClear.finish` waits for it to be done.
-     * Reservation only: no poll, so no storage or other host call runs on the caller (a clear
-     * that drops held sends rewrites their record, and the host's storage is synchronous). Never
-     * blocks: callable on any thread (#346).
-     */
-open func beginClearHistory() -> PendingClear  {
-    return try!  FfiConverterTypePendingClear_lift(try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_begin_clear_history(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * Admits a send now, on the calling thread, and returns without waiting for its turn:
-     * sends begun one after another are admitted in that order (their place among held sends,
-     * and their order in a shared turn), whatever threads then wait for them. A held send is
-     * announced (`input.queued`) once the held record lists it: here, unless another thread's
-     * write of the record is in flight, else in `wait`. It fails only for its arguments; every
-     * outcome of the send, a refusal included, comes from `PendingSend.wait`. Never blocks on
-     * a turn: callable on any thread.
-     */
-open func beginSend(input: String, cancel: CancelToken? = nil, responseFormat: String? = nil)throws  -> PendingSend  {
-    return try  FfiConverterTypePendingSend_lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_begin_send(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(input),
-        FfiConverterOptionTypeCancelToken.lower(cancel),
-        FfiConverterOptionString.lower(responseFormat),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * Cancels the input `id` (`Runtime::cancel`), returning once that is durable (call off the
-     * main thread): still queued, it leaves and ends `cancelled`; carried into the running
-     * unit, that unit stops and every input it carried ends `cancelled`; settled, or cancelled
-     * already, nothing changes. `unknown_id` when no receipt or held send has that id.
-     */
-open func cancel(id: String)throws   {try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_cancel(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(id),uniffiCallStatus
-    )
-}
-}
-    
-    /**
-     * Stops the running unit only (`Runtime::cancel_turn`); sends held behind it then run as
-     * the next turn (use a send's `CancelToken` to cancel one, held or running). It stops at the
-     * call and returns at once: callable on the main thread.
-     */
-open func cancelTurn()  {try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_cancel_turn(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-}
-}
-    
-open func clearHistory()throws   {try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_clear_history(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-}
-}
-    
-    /**
-     * Drops the sends held behind the running turn (each ends `cancelled`); returns how many,
-     * once the held record no longer lists them.
-     */
-open func clearQueued()throws  -> UInt32  {
-    return try  FfiConverterUInt32.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_clear_queued(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * Finishes a paid call in flight, cuts Cloud waits short and releases the store. Called
-     * from an observer, it returns at once: the operation that observer runs in is cancelled
-     * and releases the store as it ends.
-     */
-open func close()  {try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_close(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-}
-}
-    
-    /**
-     * That projection gets nothing more, and its `history` fails; the hub goes on.
-     */
-open func closeProjection(id: UInt64)  {try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_close_projection(
-            self.uniffiCloneHandle(),
-        FfiConverterUInt64.lower(id),uniffiCallStatus
-    )
-}
-}
-    
-    /**
-     * Whether this open created the store (#406).
-     */
-open func created() -> Bool  {
-    return try!  FfiConverterBool.lift(try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_created(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * Delivers the agent's scheduled notes that are due, as one turn: `{ran: false}` when
-     * none is (no turn, no cost) or one is already being delivered (`inFlight`), else
-     * `{ran: true, ids, delivered, turn}`. Call it from the timer `schedule` armed and at every
-     * foreground. `cancel` stops this delivery only: queued, it leaves without running; running,
-     * its turn stops (its notes stay pending); fired after it ended, it does nothing. Never
-     * another turn, unlike `cancel()`.
-     */
-open func deliverDue(cancel: CancelToken? = nil)throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_deliver_due(
-            self.uniffiCloneHandle(),
-        FfiConverterOptionTypeCancelToken.lower(cancel),uniffiCallStatus
-    )
-})
-}
-    
-open func effectiveConfig()throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_effective_config(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-open func flush()throws   {try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_flush(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-}
-}
-    
-    /**
-     * One page of older messages, delivered to the projection's listener as a `page` event at
-     * its place in the stream; returns once it is handed over (call off the main thread). The
-     * place is taken when this is called. `limit` is 1..=256; `before` is a message's
-     * `firstSeq`, by default the oldest the projection loaded (the cursor form needs it). A
-     * projection that ended is `invalid_configuration`; a closed Runtime is `closed`.
-     */
-open func history(id: UInt64, before: UInt64?, limit: UInt32)throws   {try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_history(
-            self.uniffiCloneHandle(),
-        FfiConverterUInt64.lower(id),
-        FfiConverterOptionUInt64.lower(before),
-        FfiConverterUInt32.lower(limit),uniffiCallStatus
-    )
-}
-}
-    
-    /**
-     * Status, display history, memory, budget and tools.
-     */
-open func inspect()throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_inspect(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * The instance key (#406); None for the main agent.
-     */
-open func instance() -> String?  {
-    return try!  FfiConverterOptionString.lift(try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_instance(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-open func isClosed() -> Bool  {
-    return try!  FfiConverterBool.lift(try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_is_closed(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * The message log's identity: a cursor `{logId, seq}` from another log is not resumed.
-     */
-open func logId()throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_log_id(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * One round of background upkeep. Never fails: the result says what happened.
-     */
-open func maintain(force: Bool) -> String  {
-    return try!  FfiConverterString.lift(try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_maintain(
-            self.uniffiCloneHandle(),
-        FfiConverterBool.lower(force),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * Removes every item (the conversation stays); `{cleared}` as JSON.
-     */
-open func memoryClear()throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_memory_clear(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * Removes one memory id and its earlier versions, not conversation context.
-     */
-open func memoryDelete(id: String)throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_memory_delete(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(id),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * Model-written memories and the enabled choice: `{enabled, items}` as JSON.
-     * The conversation summary is not a memory item.
-     */
-open func memoryExport()throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_memory_export(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * This person's model-written memories and replacement links, as a JSON array.
-     */
-open func memoryList()throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_memory_list(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * Turns memory on or off for this person; the choice outlives `clear_history`. `null` as
-     * JSON once applied, or `{deferred: true}`: called while another operation ran, accepted
-     * and applied when it ends.
-     */
-open func memorySetEnabled(enabled: Bool)throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_memory_set_enabled(
-            self.uniffiCloneHandle(),
-        FfiConverterBool.lower(enabled),uniffiCallStatus
-    )
-})
-}
-    
-open func mode() -> String?  {
-    return try!  FfiConverterOptionString.lift(try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_mode(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-open func name() -> String?  {
-    return try!  FfiConverterOptionString.lift(try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_name(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * The canonical stream (S1), as JSON events: `on_event` receives each one in order, before
-     * any projection does; `on_end` once, `{code, message}`, when the stream ends (the Runtime
-     * closed, or its storage failed). One hub per Runtime: a second `observe` fails
-     * `invalid_configuration`. A thin exposure of `Runtime::observe`, as the WASM's (#380).
-     */
-open func observe(onEvent: EventListener, onEnd: EventListener)throws   {try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_observe(
-            self.uniffiCloneHandle(),
-        FfiConverterTypeEventListener_lower(onEvent),
-        FfiConverterTypeEventListener_lower(onEnd),uniffiCallStatus
-    )
-}
-}
-    
-    /**
-     * The scoped read for a same-id `request` (S2): `captured` is called once, now, with the
-     * input's disposition at the committed head (`{head, floor, status, idle, …}`); then this
-     * returns JSON `{messages, gap?}`: the retained `message.end`s that `id` caused from
-     * `from_seq` on, `gap` when some are gone (call off the main thread).
-     */
-open func readOutcome(id: String, fromSeq: UInt64, captured: EventListener)throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_read_outcome(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(id),
-        FfiConverterUInt64.lower(fromSeq),
-        FfiConverterTypeEventListener_lower(captured),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * Hands the pending set to the host's `schedule` again: after an OS run, whose request the
-     * OS spent, and after a delivery that changed nothing. A refusal is reported as
-     * `schedule.degraded` and returned.
-     */
-open func reschedule()throws   {try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_reschedule(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-}
-}
-    
-    /**
-     * Private binding handshake: reserve on the caller's thread before native capture.
-     */
-open func reserveSend()throws  -> CoreSendEntry  {
-    return try  FfiConverterTypeCoreSendEntry_lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_reserve_send(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * The agent's pending scheduled notes: `{pending: [{id, at, note}], due}`.
-     */
-open func schedules()throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_schedules(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * The app projection on the hub (needs `observe` first). `selection` is JSON
-     * `{"initialMessages": n}` (0..=256, default 50) or `{"after": {"logId", "seq"}}`. It
-     * replaces the live projection, which gets nothing more; returns its id for `history` and
-     * `close_projection`. Selection and filtering are the Core's.
-     */
-open func select(selection: String, onEvent: EventListener)throws  -> UInt64  {
-    return try  FfiConverterUInt64.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_select(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(selection),
-        FfiConverterTypeEventListener_lower(onEvent),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * Accepts the input durably and returns its receipt JSON, `{id, status, seq}` (S1,
-     * `Runtime::send`); its turn's events then come on the stream (`observe`), and the turn runs
-     * on whatever the caller does. `cancel` applies only before acceptance. Returns at the
-     * acceptance commit, never waiting for the model or tools (call off the main thread). The
-     * same `id` again returns the stored receipt and runs nothing. Throws only without an
-     * acceptance: a failure after it is the input's status on the stream.
-     */
-open func send(input: String, cancel: CancelToken? = nil, responseFormat: String? = nil)throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_send(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(input),
-        FfiConverterOptionTypeCancelToken.lower(cancel),
-        FfiConverterOptionString.lower(responseFormat),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * Transitional (Keel #396 6092462804): today's turn-result send, until the Swift and Kotlin
-     * SDKs move to the receipt `send` (S3 Phase 2), as the WASM's `sendForResult`. Runs one turn
-     * to its end; the same input `id` again returns the same result. `cancel` cancels this turn
-     * only, and is never missed: one fired before the send starts cancels it.
-     * `response_format`: structured output as JSON text, OpenAI's shape; the result's `output`
-     * is the reply as JSON the Core checked against it. Equal to `begin_send` then `wait`.
-     */
-open func sendForResult(input: String, cancel: CancelToken? = nil, responseFormat: String? = nil)throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_send_for_result(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(input),
-        FfiConverterOptionTypeCancelToken.lower(cancel),
-        FfiConverterOptionString.lower(responseFormat),uniffiCallStatus
-    )
-})
-}
-    
-open func setDebugObserver(observer: EventListener?, full: Bool)throws   {try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_set_debug_observer(
-            self.uniffiCloneHandle(),
-        FfiConverterOptionTypeEventListener.lower(observer),
-        FfiConverterBool.lower(full),uniffiCallStatus
-    )
-}
-}
-    
-    /**
-     * Receives at-most-once durable-change hints (`{id, source, action}`) as JSON.
-     * A crash can lose a hint; `memory_list()` is the source of truth.
-     */
-open func setMemoryObserver(observer: EventListener?)  {try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_set_memory_observer(
-            self.uniffiCloneHandle(),
-        FfiConverterOptionTypeEventListener.lower(observer),uniffiCallStatus
-    )
-}
-}
-    
-    /**
-     * A mode declared for this agent, or None for no mode.
-     */
-open func setMode(mode: String? = nil)throws   {try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_set_mode(
-            self.uniffiCloneHandle(),
-        FfiConverterOptionString.lower(mode),uniffiCallStatus
-    )
-}
-}
-    
-    /**
-     * ABI only, for the legacy hosts' `setTools(declarations)` until they move to the factory
-     * agent; never in a public SDK type. Refused on a factory agent. Deleted by 2026-10-16
-     * (Keel #381 6079439608, delete-list item 12).
-     */
-open func setToolDeclarations(tools: String)throws   {try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_set_tool_declarations(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(tools),uniffiCallStatus
-    )
-}
-}
-    
-    /**
-     * Which effective tools the model may see, by name; None shows every one (#339 6075169212).
-     */
-open func setTools(visible: [String]? = nil)throws   {try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_set_tools(
-            self.uniffiCloneHandle(),
-        FfiConverterOptionSequenceString.lower(visible),uniffiCallStatus
-    )
-}
-}
-    
-open func setUsageObserver(observer: EventListener?)  {try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_set_usage_observer(
-            self.uniffiCloneHandle(),
-        FfiConverterOptionTypeEventListener.lower(observer),uniffiCallStatus
-    )
-}
-}
-    
-open func status()throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_status(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-open func sync()throws   {try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_sync(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-}
-}
-    
-    /**
-     * The host's upkeep timer fired.
-     */
-open func tick()  {try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_tick(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-}
-}
-    
-    /**
-     * Detaches the hub and its projection; neither is called again, and no end is sent.
-     */
-open func unobserve()  {try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_unobserve(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-}
-}
-    
-open func visibleTools() -> [String]?  {
-    return try!  FfiConverterOptionSequenceString.lift(try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_visible_tools(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * When the Runtime next wants upkeep, epoch ms.
-     */
-open func wakeAt() -> Double?  {
-    return try!  FfiConverterOptionDouble.lift(try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_wake_at(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * Removes every one of this user's own documents; `{cleared}` as JSON.
-     */
-open func wikiClearUser()throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_wiki_clear_user(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * Documents under `folder` (all when nil): `[{path, title, summary?, characters, parts}]`.
-     */
-open func wikiList(folder: String? = nil)throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_wiki_list(
-            self.uniffiCloneHandle(),
-        FfiConverterOptionString.lower(folder),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * Replaces every document with `[{path, markdown, agents?}]` (JSON). On an error nothing
-     * changes.
-     */
-open func wikiLoad(docs: String)throws   {try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_wiki_load(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(docs),uniffiCallStatus
-    )
-}
-}
-    
-    /**
-     * Adds documents or replaces those with the same path (`[{path, markdown}]`), atomically.
-     */
-open func wikiPut(docs: String)throws   {try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_wiki_put(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(docs),uniffiCallStatus
-    )
-}
-}
-    
-    /**
-     * Adds this user's own documents (stored with their state, at most 200 and 256 KB) or
-     * replaces those with the same path; `{documents, bytes}` as JSON once durable.
-     */
-open func wikiPutUser(docs: String)throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_wiki_put_user(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(docs),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * One part (1-based) of a document as `{path, title, part, parts, text}`, or `null`.
-     */
-open func wikiRead(path: String, part: UInt32 = UInt32(1))throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_wiki_read(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(path),
-        FfiConverterUInt32.lower(part),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * Removes one document; whether it existed.
-     */
-open func wikiRemove(path: String)throws  -> Bool  {
-    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_wiki_remove(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(path),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * Removes one of this user's own documents; `{removed}` as JSON.
-     */
-open func wikiRemoveUser(path: String)throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_wiki_remove_user(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(path),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * The best matches, at most `limit` (and 5): `[{path, title, snippet, score}]`.
-     */
-open func wikiSearch(query: String, limit: UInt32 = UInt32(5))throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_wiki_search(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(query),
-        FfiConverterUInt32.lower(limit),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * `wiki_load`, answering what it installed: `{documents, bytes, digest}` (JSON).
-     */
-open func wikiSet(docs: String)throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coreruntime_wiki_set(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(docs),uniffiCallStatus
-    )
-})
-}
-    
-
-    
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public struct FfiConverterTypeCoreRuntime: FfiConverter {
-    typealias FfiType = UInt64
-    typealias SwiftType = CoreRuntime
-
-    public static func lift(_ handle: UInt64) throws -> CoreRuntime {
-        return CoreRuntime(unsafeFromHandle: handle)
-    }
-
-    public static func lower(_ value: CoreRuntime) -> UInt64 {
-        return value.uniffiCloneHandle()
-    }
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CoreRuntime {
-        let handle: UInt64 = try readInt(&buf)
-        return try lift(handle)
-    }
-
-    public static func write(_ value: CoreRuntime, into buf: inout [UInt8]) {
-        writeInt(&buf, lower(value))
-    }
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeCoreRuntime_lift(_ handle: UInt64) throws -> CoreRuntime {
-    return try FfiConverterTypeCoreRuntime.lift(handle)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeCoreRuntime_lower(_ value: CoreRuntime) -> UInt64 {
-    return FfiConverterTypeCoreRuntime.lower(value)
-}
-
-
-
-
-
-
-/**
- * Private native reservation: snapshot on the caller executor, submit, offload only wait.
- */
-public protocol CoreSendEntryProtocol: AnyObject, Sendable {
-    
-    func submit(input: String, captures: [PalCapturedImageSource], cancel: CancelToken?, responseFormat: String?) throws  -> PendingSend
-    
-}
-/**
- * Private native reservation: snapshot on the caller executor, submit, offload only wait.
- */
-open class CoreSendEntry: CoreSendEntryProtocol, @unchecked Sendable {
-    fileprivate let handle: UInt64
-
-    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    public struct NoHandle {
-        public init() {}
-    }
-
-    // TODO: We'd like this to be `private` but for Swifty reasons,
-    // we can't implement `FfiConverter` without making this `required` and we can't
-    // make it `required` without making it `public`.
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    required public init(unsafeFromHandle handle: UInt64) {
-        self.handle = handle
-    }
-
-    // This constructor can be used to instantiate a fake object.
-    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
-    //
-    // - Warning:
-    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    public init(noHandle: NoHandle) {
-        self.handle = 0
-    }
-
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    public func uniffiCloneHandle() -> UInt64 {
-        return try! rustCall { uniffi_croche_ffi_fn_clone_coresendentry(self.handle, $0) }
-    }
-    // No primary constructor declared for this class.
-
-    deinit {
-        if handle == 0 {
-            // Mock objects have handle=0 don't try to free them
-            return
-        }
-
-        try! rustCall { uniffi_croche_ffi_fn_free_coresendentry(handle, $0) }
-    }
-
-    
-
-    
-open func submit(input: String, captures: [PalCapturedImageSource], cancel: CancelToken? = nil, responseFormat: String? = nil)throws  -> PendingSend  {
-    return try  FfiConverterTypePendingSend_lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_coresendentry_submit(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(input),
-        FfiConverterSequenceTypePalCapturedImageSource.lower(captures),
-        FfiConverterOptionTypeCancelToken.lower(cancel),
-        FfiConverterOptionString.lower(responseFormat),uniffiCallStatus
-    )
-})
-}
-    
-
-    
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public struct FfiConverterTypeCoreSendEntry: FfiConverter {
-    typealias FfiType = UInt64
-    typealias SwiftType = CoreSendEntry
-
-    public static func lift(_ handle: UInt64) throws -> CoreSendEntry {
-        return CoreSendEntry(unsafeFromHandle: handle)
-    }
-
-    public static func lower(_ value: CoreSendEntry) -> UInt64 {
-        return value.uniffiCloneHandle()
-    }
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CoreSendEntry {
-        let handle: UInt64 = try readInt(&buf)
-        return try lift(handle)
-    }
-
-    public static func write(_ value: CoreSendEntry, into buf: inout [UInt8]) {
-        writeInt(&buf, lower(value))
-    }
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeCoreSendEntry_lift(_ handle: UInt64) throws -> CoreSendEntry {
-    return try FfiConverterTypeCoreSendEntry.lift(handle)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeCoreSendEntry_lower(_ value: CoreSendEntry) -> UInt64 {
-    return FfiConverterTypeCoreSendEntry.lower(value)
-}
-
-
-
-
-
-
 public protocol CoreStoragePal: AnyObject, Sendable {
+    
+    func listState(prefix: String, options: CoreStateListOptions) throws  -> CoreStatePage
+    
+    func commitState(ops: [CoreStateOp], condition: CoreStateCondition) throws  -> CoreStateCommit
+    
+    func readVersioned(key: String) throws  -> CoreVersionedValue
+    
+    func writeIf(key: String, value: String?, expect: String?) throws  -> CoreWriteOutcome
     
     func read(key: String) throws  -> String?
     
     func write(key: String, value: String) throws 
     
     func remove(key: String) throws 
+    
+    /**
+     * Erases payload files under an exact Core-supplied typed custody prefix:
+     * an instance or a registration owner. Hosts infer no Core target grammar.
+     */
+    func purgeInstance(prefix: String, secretKey: String?) throws 
     
     func list(prefix: String) throws  -> [String]
     
@@ -3725,6 +2489,50 @@ open class CoreStoragePalImpl: CoreStoragePal, @unchecked Sendable {
     
 
     
+open func listState(prefix: String, options: CoreStateListOptions)throws  -> CoreStatePage  {
+    return try  FfiConverterTypeCoreStatePage_lift(try rustCallWithError(FfiConverterTypeCoreStorageFailure_lift) {
+        uniffiCallStatus in
+    uniffi_croche_ffi_fn_method_corestoragepal_list_state(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(prefix),
+        FfiConverterTypeCoreStateListOptions_lower(options),uniffiCallStatus
+    )
+})
+}
+    
+open func commitState(ops: [CoreStateOp], condition: CoreStateCondition)throws  -> CoreStateCommit  {
+    return try  FfiConverterTypeCoreStateCommit_lift(try rustCallWithError(FfiConverterTypeCoreStorageFailure_lift) {
+        uniffiCallStatus in
+    uniffi_croche_ffi_fn_method_corestoragepal_commit_state(
+            self.uniffiCloneHandle(),
+        FfiConverterSequenceTypeCoreStateOp.lower(ops),
+        FfiConverterTypeCoreStateCondition_lower(condition),uniffiCallStatus
+    )
+})
+}
+    
+open func readVersioned(key: String)throws  -> CoreVersionedValue  {
+    return try  FfiConverterTypeCoreVersionedValue_lift(try rustCallWithError(FfiConverterTypeCoreStorageFailure_lift) {
+        uniffiCallStatus in
+    uniffi_croche_ffi_fn_method_corestoragepal_read_versioned(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(key),uniffiCallStatus
+    )
+})
+}
+    
+open func writeIf(key: String, value: String?, expect: String?)throws  -> CoreWriteOutcome  {
+    return try  FfiConverterTypeCoreWriteOutcome_lift(try rustCallWithError(FfiConverterTypeCoreStorageFailure_lift) {
+        uniffiCallStatus in
+    uniffi_croche_ffi_fn_method_corestoragepal_write_if(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(key),
+        FfiConverterOptionString.lower(value),
+        FfiConverterOptionString.lower(expect),uniffiCallStatus
+    )
+})
+}
+    
 open func read(key: String)throws  -> String?  {
     return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypeCoreStorageFailure_lift) {
         uniffiCallStatus in
@@ -3750,6 +2558,20 @@ open func remove(key: String)throws   {try rustCallWithError(FfiConverterTypeCor
     uniffi_croche_ffi_fn_method_corestoragepal_remove(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(key),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Erases payload files under an exact Core-supplied typed custody prefix:
+     * an instance or a registration owner. Hosts infer no Core target grammar.
+     */
+open func purgeInstance(prefix: String, secretKey: String?)throws   {try rustCallWithError(FfiConverterTypeCoreStorageFailure_lift) {
+        uniffiCallStatus in
+    uniffi_croche_ffi_fn_method_corestoragepal_purge_instance(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(prefix),
+        FfiConverterOptionString.lower(secretKey),uniffiCallStatus
     )
 }
 }
@@ -3840,6 +2662,114 @@ fileprivate struct UniffiCallbackInterfaceCoreStoragePal {
                 fatalError("Uniffi callback interface CoreStoragePal: handle missing in uniffiClone")
             }
         },
+        listState: { (
+            uniffiHandle: UInt64,
+            prefix: RustBuffer,
+            options: RustBuffer,
+            uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            let makeCall = {
+                () throws -> CoreStatePage in
+                guard let uniffiObj = try? FfiConverterTypeCoreStoragePal.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return try uniffiObj.listState(
+                     prefix: try FfiConverterString.lift(prefix),
+                     options: try FfiConverterTypeCoreStateListOptions_lift(options)
+                )
+            }
+
+            
+            let writeReturn = { uniffiOutReturn.pointee = FfiConverterTypeCoreStatePage_lower($0) }
+            uniffiTraitInterfaceCallWithError(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn,
+                lowerError: FfiConverterTypeCoreStorageFailure_lower
+            )
+        },
+        commitState: { (
+            uniffiHandle: UInt64,
+            ops: RustBuffer,
+            condition: RustBuffer,
+            uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            let makeCall = {
+                () throws -> CoreStateCommit in
+                guard let uniffiObj = try? FfiConverterTypeCoreStoragePal.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return try uniffiObj.commitState(
+                     ops: try FfiConverterSequenceTypeCoreStateOp.lift(ops),
+                     condition: try FfiConverterTypeCoreStateCondition_lift(condition)
+                )
+            }
+
+            
+            let writeReturn = { uniffiOutReturn.pointee = FfiConverterTypeCoreStateCommit_lower($0) }
+            uniffiTraitInterfaceCallWithError(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn,
+                lowerError: FfiConverterTypeCoreStorageFailure_lower
+            )
+        },
+        readVersioned: { (
+            uniffiHandle: UInt64,
+            key: RustBuffer,
+            uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            let makeCall = {
+                () throws -> CoreVersionedValue in
+                guard let uniffiObj = try? FfiConverterTypeCoreStoragePal.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return try uniffiObj.readVersioned(
+                     key: try FfiConverterString.lift(key)
+                )
+            }
+
+            
+            let writeReturn = { uniffiOutReturn.pointee = FfiConverterTypeCoreVersionedValue_lower($0) }
+            uniffiTraitInterfaceCallWithError(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn,
+                lowerError: FfiConverterTypeCoreStorageFailure_lower
+            )
+        },
+        writeIf: { (
+            uniffiHandle: UInt64,
+            key: RustBuffer,
+            value: RustBuffer,
+            expect: RustBuffer,
+            uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            let makeCall = {
+                () throws -> CoreWriteOutcome in
+                guard let uniffiObj = try? FfiConverterTypeCoreStoragePal.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return try uniffiObj.writeIf(
+                     key: try FfiConverterString.lift(key),
+                     value: try FfiConverterOptionString.lift(value),
+                     expect: try FfiConverterOptionString.lift(expect)
+                )
+            }
+
+            
+            let writeReturn = { uniffiOutReturn.pointee = FfiConverterTypeCoreWriteOutcome_lower($0) }
+            uniffiTraitInterfaceCallWithError(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn,
+                lowerError: FfiConverterTypeCoreStorageFailure_lower
+            )
+        },
         read: { (
             uniffiHandle: UInt64,
             key: RustBuffer,
@@ -3905,6 +2835,33 @@ fileprivate struct UniffiCallbackInterfaceCoreStoragePal {
                 }
                 return try uniffiObj.remove(
                      key: try FfiConverterString.lift(key)
+                )
+            }
+
+            
+            let writeReturn = { () }
+            uniffiTraitInterfaceCallWithError(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn,
+                lowerError: FfiConverterTypeCoreStorageFailure_lower
+            )
+        },
+        purgeInstance: { (
+            uniffiHandle: UInt64,
+            prefix: RustBuffer,
+            secretKey: RustBuffer,
+            uniffiOutReturn: UnsafeMutableRawPointer,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            let makeCall = {
+                () throws -> () in
+                guard let uniffiObj = try? FfiConverterTypeCoreStoragePal.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return try uniffiObj.purgeInstance(
+                     prefix: try FfiConverterString.lift(prefix),
+                     secretKey: try FfiConverterOptionString.lift(secretKey)
                 )
             }
 
@@ -4419,7 +3376,7 @@ public func FfiConverterTypeCoreToolDefinition_lower(_ value: CoreToolDefinition
  */
 public protocol CoreToolExecute: AnyObject, Sendable {
     
-    func execute(callJson: String, contextJson: String, cancel: CancelToken) throws  -> String
+    func execute(callJson: String, contextJson: String, cancel: CancelToken, attachments: CoreAttachmentReader) throws  -> String
     
 }
 /**
@@ -4479,14 +3436,15 @@ open class CoreToolExecuteImpl: CoreToolExecute, @unchecked Sendable {
     
 
     
-open func execute(callJson: String, contextJson: String, cancel: CancelToken)throws  -> String  {
+open func execute(callJson: String, contextJson: String, cancel: CancelToken, attachments: CoreAttachmentReader)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCorePalError_lift) {
         uniffiCallStatus in
     uniffi_croche_ffi_fn_method_coretoolexecute_execute(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(callJson),
         FfiConverterString.lower(contextJson),
-        FfiConverterTypeCancelToken_lower(cancel),uniffiCallStatus
+        FfiConverterTypeCancelToken_lower(cancel),
+        FfiConverterTypeCoreAttachmentReader_lower(attachments),uniffiCallStatus
     )
 })
 }
@@ -4524,6 +3482,7 @@ fileprivate struct UniffiCallbackInterfaceCoreToolExecute {
             callJson: RustBuffer,
             contextJson: RustBuffer,
             cancel: UInt64,
+            attachments: UInt64,
             uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
             uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
         ) in
@@ -4535,7 +3494,8 @@ fileprivate struct UniffiCallbackInterfaceCoreToolExecute {
                 return try uniffiObj.execute(
                      callJson: try FfiConverterString.lift(callJson),
                      contextJson: try FfiConverterString.lift(contextJson),
-                     cancel: try FfiConverterTypeCancelToken_lift(cancel)
+                     cancel: try FfiConverterTypeCancelToken_lift(cancel),
+                     attachments: try FfiConverterTypeCoreAttachmentReader_lift(attachments)
                 )
             }
 
@@ -4627,236 +3587,25 @@ public func FfiConverterTypeCoreToolExecute_lower(_ value: CoreToolExecute) -> U
 
 
 
-/**
- * Receives events as JSON: a send's progress, usage, or debug entries.
- */
-public protocol EventListener: AnyObject, Sendable {
-    
-    func onEvent(event: String) 
-    
-}
-/**
- * Receives events as JSON: a send's progress, usage, or debug entries.
- */
-open class EventListenerImpl: EventListener, @unchecked Sendable {
-    fileprivate let handle: UInt64
-
-    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    public struct NoHandle {
-        public init() {}
-    }
-
-    // TODO: We'd like this to be `private` but for Swifty reasons,
-    // we can't implement `FfiConverter` without making this `required` and we can't
-    // make it `required` without making it `public`.
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    required public init(unsafeFromHandle handle: UInt64) {
-        self.handle = handle
-    }
-
-    // This constructor can be used to instantiate a fake object.
-    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
-    //
-    // - Warning:
-    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    public init(noHandle: NoHandle) {
-        self.handle = 0
-    }
-
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    public func uniffiCloneHandle() -> UInt64 {
-        return try! rustCall { uniffi_croche_ffi_fn_clone_eventlistener(self.handle, $0) }
-    }
-    // No primary constructor declared for this class.
-
-    deinit {
-        if handle == 0 {
-            // Mock objects have handle=0 don't try to free them
-            return
-        }
-
-        try! rustCall { uniffi_croche_ffi_fn_free_eventlistener(handle, $0) }
-    }
-
-    
-
-    
-open func onEvent(event: String)  {try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_eventlistener_on_event(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(event),uniffiCallStatus
-    )
-}
-}
-    
-
-    
-}
-
-
-
-// Put the implementation in a struct so we don't pollute the top-level namespace
-fileprivate struct UniffiCallbackInterfaceEventListener {
-
-    // Create the VTable using a series of closures.
-    // Swift automatically converts these into C callback functions.
-    //
-    // Store the vtable directly.
-    static let vtable: UniffiVTableCallbackInterfaceEventListener = UniffiVTableCallbackInterfaceEventListener(
-        uniffiFree: { (uniffiHandle: UInt64) -> () in
-            do {
-                try FfiConverterTypeEventListener.handleMap.remove(handle: uniffiHandle)
-            } catch {
-                print("Uniffi callback interface EventListener: handle missing in uniffiFree")
-            }
-        },
-        uniffiClone: { (uniffiHandle: UInt64) -> UInt64 in
-            do {
-                return try FfiConverterTypeEventListener.handleMap.clone(handle: uniffiHandle)
-            } catch {
-                fatalError("Uniffi callback interface EventListener: handle missing in uniffiClone")
-            }
-        },
-        onEvent: { (
-            uniffiHandle: UInt64,
-            event: RustBuffer,
-            uniffiOutReturn: UnsafeMutableRawPointer,
-            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
-        ) in
-            let makeCall = {
-                () throws -> () in
-                guard let uniffiObj = try? FfiConverterTypeEventListener.handleMap.get(handle: uniffiHandle) else {
-                    throw UniffiInternalError.unexpectedStaleHandle
-                }
-                return uniffiObj.onEvent(
-                     event: try FfiConverterString.lift(event)
-                )
-            }
-
-            
-            let writeReturn = { () }
-            uniffiTraitInterfaceCall(
-                callStatus: uniffiCallStatus,
-                makeCall: makeCall,
-                writeReturn: writeReturn
-            )
-        }
-    )
-
-    // Rust stores this pointer for future callback invocations, so it must live
-    // for the process lifetime (not just for the init function call).
-    //
-    // `nonisolated(unsafe)` is needed under Swift 6 strict concurrency.
-    // This is safe because the pointee is initialized once during static init
-    // and never mutated by either side of the FFI.  Its fields are C function pointers.
-    nonisolated(unsafe) static let vtablePtr: UnsafePointer<UniffiVTableCallbackInterfaceEventListener> = {
-        let ptr = UnsafeMutablePointer<UniffiVTableCallbackInterfaceEventListener>.allocate(capacity: 1)
-        ptr.initialize(to: vtable)
-        return UnsafePointer(ptr)
-    }()
-}
-
-private func uniffiCallbackInitEventListener() {
-    uniffi_croche_ffi_fn_init_callback_vtable_eventlistener(UniffiCallbackInterfaceEventListener.vtablePtr)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public struct FfiConverterTypeEventListener: FfiConverter {
-    fileprivate static let handleMap = UniffiHandleMap<EventListener>()
-
-    typealias FfiType = UInt64
-    typealias SwiftType = EventListener
-
-    public static func lift(_ handle: UInt64) throws -> EventListener {
-        if ((handle & 1) == 0) {
-            // Rust-generated handle, construct a new class that uses the handle to implement the
-            // interface
-            return EventListenerImpl(unsafeFromHandle: handle)
-        } else {
-            // Swift-generated handle, get the object from the handle map
-            return try handleMap.remove(handle: handle)
-        }
-    }
-
-    public static func lower(_ value: EventListener) -> UInt64 {
-         if let rustImpl = value as? EventListenerImpl {
-             // Rust-implemented object.  Clone the handle and return it
-            return rustImpl.uniffiCloneHandle()
-         } else {
-            // Swift object, generate a new vtable handle and return that.
-            return handleMap.insert(obj: value)
-         }
-    }
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> EventListener {
-        let handle: UInt64 = try readInt(&buf)
-        return try lift(handle)
-    }
-
-    public static func write(_ value: EventListener, into buf: inout [UInt8]) {
-        writeInt(&buf, lower(value))
-    }
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeEventListener_lift(_ handle: UInt64) throws -> EventListener {
-    return try FfiConverterTypeEventListener.lift(handle)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeEventListener_lower(_ value: EventListener) -> UInt64 {
-    return FfiConverterTypeEventListener.lower(value)
-}
-
-
-
-
-
-
 public protocol HostPal: AnyObject, Sendable {
+    
+    func blobOperation(operation: String, key: String, cursor: String?, bytes: Data?) throws  -> PalBlobReply
     
     func streamPlatform()  -> HostStreamPlatform
     
     /**
-     * Total synchronous capability read. Must not acquire images or perform I/O.
+     * Selected image declaration as JSON, or None. No I/O.
      */
-    func imageCodecAvailable()  -> Bool
+    func imageSupport()  -> String?
+    
+    /**
+     * Worker-thread transport for async SDK adapters. Unknown operations fail typed.
+     */
+    func imageOperation(operation: String, bytes: Data, optionsJson: String, cancel: CancelToken) throws  -> PalImageReply
     
     func readImage(request: PalImageReadRequest, cancel: CancelToken) throws  -> Data
     
-    func prepareImage(source: PalImageBytes, plan: PalImagePreparePlan, cancel: CancelToken) throws  -> PalImageBytes
-    
     func releaseImage(capture: String) 
-    
-    /**
-     * Decode bytes only; no MIME selects a decoder. Frame/orientation are Core decisions.
-     */
-    func decodeImage(bytes: Data, options: PalImageDecodeOptions, cancel: CancelToken) throws  -> PalDecodedImage
-    
-    func renderImage(request: PalImageRenderRequest, cancel: CancelToken) throws  -> Data
-    
-    /**
-     * Synchronous, idempotent; private decoded pixels never cross the bridge.
-     */
-    func releaseDecodedImage(handle: String) 
     
     /**
      * Send the request; call `sink.head` once, then `sink.chunk` per piece of body; return
@@ -4887,6 +3636,12 @@ public protocol HostPal: AnyObject, Sendable {
      * Deletes `key` for real (R8): an absent key is Ok, and never a `null` written over it.
      */
     func remove(key: String) throws 
+    
+    /**
+     * Erases payload files under an exact Core-supplied typed custody prefix:
+     * an instance or a registration owner, not log-floor pruning.
+     */
+    func purgeInstance(prefix: String) throws 
     
     /**
      * Deletes the secret `key` from where `write_secret` keeps it (the Keychain item itself).
@@ -4942,43 +3697,6 @@ public protocol HostPal: AnyObject, Sendable {
      */
     func registerBackground(identifier: String, wake: CoreBackgroundWake) throws 
     
-    /**
-     * The turn archive's line storage (F20.6), the host's `ArchiveRuntimeStorage`: entries
-     * `archive<NNNN>` beside the store. A host whose storage keeps no archive fails each call
-     * with `archive_unavailable`; the Runtime then keeps no archive and nothing else changes.
-     * Appends one line, writing a newline first when the entry does not end with one; durable
-     * when it returns.
-     */
-    func archiveAppendLine(entry: String, line: String) throws 
-    
-    /**
-     * The entry's complete lines in order (a torn last line is not one); empty when absent.
-     */
-    func archiveReadLines(entry: String) throws  -> [String]
-    
-    /**
-     * Replaces the entry's lines atomically (all old or all new after a crash); empty deletes.
-     */
-    func archiveReplaceLines(entry: String, lines: [String]) throws 
-    
-    /**
-     * Deletes the entry for real. Absent is not an error.
-     */
-    func archiveRemove(entry: String) throws 
-    
-    /**
-     * The entries whose names start with `prefix`, with their sizes in bytes.
-     */
-    func archiveEntries(prefix: String) throws  -> [ArchiveEntry]
-    
-    /**
-     * What the host's storage can keep beside its snapshot (S1, rev 4 §17.13): where the
-     * message log goes. `Lines`: the five line calls above, in entries `log<NNNNNN>`, apart from
-     * the archive's. `Keyed`: entries `<key>.log<NNNNNN>` through `read` and `write`.
-     * `Snapshot`: nothing beside the snapshot; the log is inside it.
-     */
-    func storageCapability()  -> StorageCapability
-    
 }
 open class HostPalImpl: HostPal, @unchecked Sendable {
     fileprivate let handle: UInt64
@@ -5033,6 +3751,19 @@ open class HostPalImpl: HostPal, @unchecked Sendable {
     
 
     
+open func blobOperation(operation: String, key: String, cursor: String?, bytes: Data?)throws  -> PalBlobReply  {
+    return try  FfiConverterTypePalBlobReply_lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_croche_ffi_fn_method_hostpal_blob_operation(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(operation),
+        FfiConverterString.lower(key),
+        FfiConverterOptionString.lower(cursor),
+        FfiConverterOptionData.lower(bytes),uniffiCallStatus
+    )
+})
+}
+    
 open func streamPlatform() -> HostStreamPlatform  {
     return try!  FfiConverterTypeHostStreamPlatform_lift(try! rustCall() {
         uniffiCallStatus in
@@ -5043,13 +3774,29 @@ open func streamPlatform() -> HostStreamPlatform  {
 }
     
     /**
-     * Total synchronous capability read. Must not acquire images or perform I/O.
+     * Selected image declaration as JSON, or None. No I/O.
      */
-open func imageCodecAvailable() -> Bool  {
-    return try!  FfiConverterBool.lift(try! rustCall() {
+open func imageSupport() -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_hostpal_image_codec_available(
+    uniffi_croche_ffi_fn_method_hostpal_image_support(
             self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Worker-thread transport for async SDK adapters. Unknown operations fail typed.
+     */
+open func imageOperation(operation: String, bytes: Data, optionsJson: String, cancel: CancelToken)throws  -> PalImageReply  {
+    return try  FfiConverterTypePalImageReply_lift(try rustCallWithError(FfiConverterTypeCorePalError_lift) {
+        uniffiCallStatus in
+    uniffi_croche_ffi_fn_method_hostpal_image_operation(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(operation),
+        FfiConverterData.lower(bytes),
+        FfiConverterString.lower(optionsJson),
+        FfiConverterTypeCancelToken_lower(cancel),uniffiCallStatus
     )
 })
 }
@@ -5065,61 +3812,11 @@ open func readImage(request: PalImageReadRequest, cancel: CancelToken)throws  ->
 })
 }
     
-open func prepareImage(source: PalImageBytes, plan: PalImagePreparePlan, cancel: CancelToken)throws  -> PalImageBytes  {
-    return try  FfiConverterTypePalImageBytes_lift(try rustCallWithError(FfiConverterTypeCorePalError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_hostpal_prepare_image(
-            self.uniffiCloneHandle(),
-        FfiConverterTypePalImageBytes_lower(source),
-        FfiConverterTypePalImagePreparePlan_lower(plan),
-        FfiConverterTypeCancelToken_lower(cancel),uniffiCallStatus
-    )
-})
-}
-    
 open func releaseImage(capture: String)  {try! rustCall() {
         uniffiCallStatus in
     uniffi_croche_ffi_fn_method_hostpal_release_image(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(capture),uniffiCallStatus
-    )
-}
-}
-    
-    /**
-     * Decode bytes only; no MIME selects a decoder. Frame/orientation are Core decisions.
-     */
-open func decodeImage(bytes: Data, options: PalImageDecodeOptions, cancel: CancelToken)throws  -> PalDecodedImage  {
-    return try  FfiConverterTypePalDecodedImage_lift(try rustCallWithError(FfiConverterTypeCorePalError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_hostpal_decode_image(
-            self.uniffiCloneHandle(),
-        FfiConverterData.lower(bytes),
-        FfiConverterTypePalImageDecodeOptions_lower(options),
-        FfiConverterTypeCancelToken_lower(cancel),uniffiCallStatus
-    )
-})
-}
-    
-open func renderImage(request: PalImageRenderRequest, cancel: CancelToken)throws  -> Data  {
-    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeCorePalError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_hostpal_render_image(
-            self.uniffiCloneHandle(),
-        FfiConverterTypePalImageRenderRequest_lower(request),
-        FfiConverterTypeCancelToken_lower(cancel),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * Synchronous, idempotent; private decoded pixels never cross the bridge.
-     */
-open func releaseDecodedImage(handle: String)  {try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_hostpal_release_decoded_image(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(handle),uniffiCallStatus
     )
 }
 }
@@ -5230,6 +3927,19 @@ open func remove(key: String)throws   {try rustCallWithError(FfiConverterTypeFfi
     uniffi_croche_ffi_fn_method_hostpal_remove(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(key),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Erases payload files under an exact Core-supplied typed custody prefix:
+     * an instance or a registration owner, not log-floor pruning.
+     */
+open func purgeInstance(prefix: String)throws   {try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_croche_ffi_fn_method_hostpal_purge_instance(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(prefix),uniffiCallStatus
     )
 }
 }
@@ -5379,89 +4089,6 @@ open func registerBackground(identifier: String, wake: CoreBackgroundWake)throws
 }
 }
     
-    /**
-     * The turn archive's line storage (F20.6), the host's `ArchiveRuntimeStorage`: entries
-     * `archive<NNNN>` beside the store. A host whose storage keeps no archive fails each call
-     * with `archive_unavailable`; the Runtime then keeps no archive and nothing else changes.
-     * Appends one line, writing a newline first when the entry does not end with one; durable
-     * when it returns.
-     */
-open func archiveAppendLine(entry: String, line: String)throws   {try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_hostpal_archive_append_line(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(entry),
-        FfiConverterString.lower(line),uniffiCallStatus
-    )
-}
-}
-    
-    /**
-     * The entry's complete lines in order (a torn last line is not one); empty when absent.
-     */
-open func archiveReadLines(entry: String)throws  -> [String]  {
-    return try  FfiConverterSequenceString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_hostpal_archive_read_lines(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(entry),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * Replaces the entry's lines atomically (all old or all new after a crash); empty deletes.
-     */
-open func archiveReplaceLines(entry: String, lines: [String])throws   {try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_hostpal_archive_replace_lines(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(entry),
-        FfiConverterSequenceString.lower(lines),uniffiCallStatus
-    )
-}
-}
-    
-    /**
-     * Deletes the entry for real. Absent is not an error.
-     */
-open func archiveRemove(entry: String)throws   {try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_hostpal_archive_remove(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(entry),uniffiCallStatus
-    )
-}
-}
-    
-    /**
-     * The entries whose names start with `prefix`, with their sizes in bytes.
-     */
-open func archiveEntries(prefix: String)throws  -> [ArchiveEntry]  {
-    return try  FfiConverterSequenceTypeArchiveEntry.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_hostpal_archive_entries(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(prefix),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * What the host's storage can keep beside its snapshot (S1, rev 4 §17.13): where the
-     * message log goes. `Lines`: the five line calls above, in entries `log<NNNNNN>`, apart from
-     * the archive's. `Keyed`: entries `<key>.log<NNNNNN>` through `read` and `write`.
-     * `Snapshot`: nothing beside the snapshot; the log is inside it.
-     */
-open func storageCapability() -> StorageCapability  {
-    return try!  FfiConverterTypeStorageCapability_lift(try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_hostpal_storage_capability(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
 
     
 }
@@ -5490,6 +4117,37 @@ fileprivate struct UniffiCallbackInterfaceHostPal {
                 fatalError("Uniffi callback interface HostPal: handle missing in uniffiClone")
             }
         },
+        blobOperation: { (
+            uniffiHandle: UInt64,
+            operation: RustBuffer,
+            key: RustBuffer,
+            cursor: RustBuffer,
+            bytes: RustBuffer,
+            uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            let makeCall = {
+                () throws -> PalBlobReply in
+                guard let uniffiObj = try? FfiConverterTypeHostPal.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return try uniffiObj.blobOperation(
+                     operation: try FfiConverterString.lift(operation),
+                     key: try FfiConverterString.lift(key),
+                     cursor: try FfiConverterOptionString.lift(cursor),
+                     bytes: try FfiConverterOptionData.lift(bytes)
+                )
+            }
+
+            
+            let writeReturn = { uniffiOutReturn.pointee = FfiConverterTypePalBlobReply_lower($0) }
+            uniffiTraitInterfaceCallWithError(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn,
+                lowerError: FfiConverterTypeFfiError_lower
+            )
+        },
         streamPlatform: { (
             uniffiHandle: UInt64,
             uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
@@ -5512,26 +4170,57 @@ fileprivate struct UniffiCallbackInterfaceHostPal {
                 writeReturn: writeReturn
             )
         },
-        imageCodecAvailable: { (
+        imageSupport: { (
             uniffiHandle: UInt64,
-            uniffiOutReturn: UnsafeMutablePointer<Int8>,
+            uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
             uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
         ) in
             let makeCall = {
-                () throws -> Bool in
+                () throws -> String? in
                 guard let uniffiObj = try? FfiConverterTypeHostPal.handleMap.get(handle: uniffiHandle) else {
                     throw UniffiInternalError.unexpectedStaleHandle
                 }
-                return uniffiObj.imageCodecAvailable(
+                return uniffiObj.imageSupport(
                 )
             }
 
             
-            let writeReturn = { uniffiOutReturn.pointee = FfiConverterBool.lower($0) }
+            let writeReturn = { uniffiOutReturn.pointee = FfiConverterOptionString.lower($0) }
             uniffiTraitInterfaceCall(
                 callStatus: uniffiCallStatus,
                 makeCall: makeCall,
                 writeReturn: writeReturn
+            )
+        },
+        imageOperation: { (
+            uniffiHandle: UInt64,
+            operation: RustBuffer,
+            bytes: RustBuffer,
+            optionsJson: RustBuffer,
+            cancel: UInt64,
+            uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            let makeCall = {
+                () throws -> PalImageReply in
+                guard let uniffiObj = try? FfiConverterTypeHostPal.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return try uniffiObj.imageOperation(
+                     operation: try FfiConverterString.lift(operation),
+                     bytes: try FfiConverterData.lift(bytes),
+                     optionsJson: try FfiConverterString.lift(optionsJson),
+                     cancel: try FfiConverterTypeCancelToken_lift(cancel)
+                )
+            }
+
+            
+            let writeReturn = { uniffiOutReturn.pointee = FfiConverterTypePalImageReply_lower($0) }
+            uniffiTraitInterfaceCallWithError(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn,
+                lowerError: FfiConverterTypeCorePalError_lower
             )
         },
         readImage: { (
@@ -5561,35 +4250,6 @@ fileprivate struct UniffiCallbackInterfaceHostPal {
                 lowerError: FfiConverterTypeCorePalError_lower
             )
         },
-        prepareImage: { (
-            uniffiHandle: UInt64,
-            source: RustBuffer,
-            plan: RustBuffer,
-            cancel: UInt64,
-            uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
-            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
-        ) in
-            let makeCall = {
-                () throws -> PalImageBytes in
-                guard let uniffiObj = try? FfiConverterTypeHostPal.handleMap.get(handle: uniffiHandle) else {
-                    throw UniffiInternalError.unexpectedStaleHandle
-                }
-                return try uniffiObj.prepareImage(
-                     source: try FfiConverterTypePalImageBytes_lift(source),
-                     plan: try FfiConverterTypePalImagePreparePlan_lift(plan),
-                     cancel: try FfiConverterTypeCancelToken_lift(cancel)
-                )
-            }
-
-            
-            let writeReturn = { uniffiOutReturn.pointee = FfiConverterTypePalImageBytes_lower($0) }
-            uniffiTraitInterfaceCallWithError(
-                callStatus: uniffiCallStatus,
-                makeCall: makeCall,
-                writeReturn: writeReturn,
-                lowerError: FfiConverterTypeCorePalError_lower
-            )
-        },
         releaseImage: { (
             uniffiHandle: UInt64,
             capture: RustBuffer,
@@ -5603,86 +4263,6 @@ fileprivate struct UniffiCallbackInterfaceHostPal {
                 }
                 return uniffiObj.releaseImage(
                      capture: try FfiConverterString.lift(capture)
-                )
-            }
-
-            
-            let writeReturn = { () }
-            uniffiTraitInterfaceCall(
-                callStatus: uniffiCallStatus,
-                makeCall: makeCall,
-                writeReturn: writeReturn
-            )
-        },
-        decodeImage: { (
-            uniffiHandle: UInt64,
-            bytes: RustBuffer,
-            options: RustBuffer,
-            cancel: UInt64,
-            uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
-            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
-        ) in
-            let makeCall = {
-                () throws -> PalDecodedImage in
-                guard let uniffiObj = try? FfiConverterTypeHostPal.handleMap.get(handle: uniffiHandle) else {
-                    throw UniffiInternalError.unexpectedStaleHandle
-                }
-                return try uniffiObj.decodeImage(
-                     bytes: try FfiConverterData.lift(bytes),
-                     options: try FfiConverterTypePalImageDecodeOptions_lift(options),
-                     cancel: try FfiConverterTypeCancelToken_lift(cancel)
-                )
-            }
-
-            
-            let writeReturn = { uniffiOutReturn.pointee = FfiConverterTypePalDecodedImage_lower($0) }
-            uniffiTraitInterfaceCallWithError(
-                callStatus: uniffiCallStatus,
-                makeCall: makeCall,
-                writeReturn: writeReturn,
-                lowerError: FfiConverterTypeCorePalError_lower
-            )
-        },
-        renderImage: { (
-            uniffiHandle: UInt64,
-            request: RustBuffer,
-            cancel: UInt64,
-            uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
-            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
-        ) in
-            let makeCall = {
-                () throws -> Data in
-                guard let uniffiObj = try? FfiConverterTypeHostPal.handleMap.get(handle: uniffiHandle) else {
-                    throw UniffiInternalError.unexpectedStaleHandle
-                }
-                return try uniffiObj.renderImage(
-                     request: try FfiConverterTypePalImageRenderRequest_lift(request),
-                     cancel: try FfiConverterTypeCancelToken_lift(cancel)
-                )
-            }
-
-            
-            let writeReturn = { uniffiOutReturn.pointee = FfiConverterData.lower($0) }
-            uniffiTraitInterfaceCallWithError(
-                callStatus: uniffiCallStatus,
-                makeCall: makeCall,
-                writeReturn: writeReturn,
-                lowerError: FfiConverterTypeCorePalError_lower
-            )
-        },
-        releaseDecodedImage: { (
-            uniffiHandle: UInt64,
-            handle: RustBuffer,
-            uniffiOutReturn: UnsafeMutableRawPointer,
-            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
-        ) in
-            let makeCall = {
-                () throws -> () in
-                guard let uniffiObj = try? FfiConverterTypeHostPal.handleMap.get(handle: uniffiHandle) else {
-                    throw UniffiInternalError.unexpectedStaleHandle
-                }
-                return uniffiObj.releaseDecodedImage(
-                     handle: try FfiConverterString.lift(handle)
                 )
             }
 
@@ -5939,6 +4519,31 @@ fileprivate struct UniffiCallbackInterfaceHostPal {
                 }
                 return try uniffiObj.remove(
                      key: try FfiConverterString.lift(key)
+                )
+            }
+
+            
+            let writeReturn = { () }
+            uniffiTraitInterfaceCallWithError(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn,
+                lowerError: FfiConverterTypeFfiError_lower
+            )
+        },
+        purgeInstance: { (
+            uniffiHandle: UInt64,
+            prefix: RustBuffer,
+            uniffiOutReturn: UnsafeMutableRawPointer,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            let makeCall = {
+                () throws -> () in
+                guard let uniffiObj = try? FfiConverterTypeHostPal.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return try uniffiObj.purgeInstance(
+                     prefix: try FfiConverterString.lift(prefix)
                 )
             }
 
@@ -6245,157 +4850,6 @@ fileprivate struct UniffiCallbackInterfaceHostPal {
                 writeReturn: writeReturn,
                 lowerError: FfiConverterTypeCorePalError_lower
             )
-        },
-        archiveAppendLine: { (
-            uniffiHandle: UInt64,
-            entry: RustBuffer,
-            line: RustBuffer,
-            uniffiOutReturn: UnsafeMutableRawPointer,
-            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
-        ) in
-            let makeCall = {
-                () throws -> () in
-                guard let uniffiObj = try? FfiConverterTypeHostPal.handleMap.get(handle: uniffiHandle) else {
-                    throw UniffiInternalError.unexpectedStaleHandle
-                }
-                return try uniffiObj.archiveAppendLine(
-                     entry: try FfiConverterString.lift(entry),
-                     line: try FfiConverterString.lift(line)
-                )
-            }
-
-            
-            let writeReturn = { () }
-            uniffiTraitInterfaceCallWithError(
-                callStatus: uniffiCallStatus,
-                makeCall: makeCall,
-                writeReturn: writeReturn,
-                lowerError: FfiConverterTypeFfiError_lower
-            )
-        },
-        archiveReadLines: { (
-            uniffiHandle: UInt64,
-            entry: RustBuffer,
-            uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
-            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
-        ) in
-            let makeCall = {
-                () throws -> [String] in
-                guard let uniffiObj = try? FfiConverterTypeHostPal.handleMap.get(handle: uniffiHandle) else {
-                    throw UniffiInternalError.unexpectedStaleHandle
-                }
-                return try uniffiObj.archiveReadLines(
-                     entry: try FfiConverterString.lift(entry)
-                )
-            }
-
-            
-            let writeReturn = { uniffiOutReturn.pointee = FfiConverterSequenceString.lower($0) }
-            uniffiTraitInterfaceCallWithError(
-                callStatus: uniffiCallStatus,
-                makeCall: makeCall,
-                writeReturn: writeReturn,
-                lowerError: FfiConverterTypeFfiError_lower
-            )
-        },
-        archiveReplaceLines: { (
-            uniffiHandle: UInt64,
-            entry: RustBuffer,
-            lines: RustBuffer,
-            uniffiOutReturn: UnsafeMutableRawPointer,
-            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
-        ) in
-            let makeCall = {
-                () throws -> () in
-                guard let uniffiObj = try? FfiConverterTypeHostPal.handleMap.get(handle: uniffiHandle) else {
-                    throw UniffiInternalError.unexpectedStaleHandle
-                }
-                return try uniffiObj.archiveReplaceLines(
-                     entry: try FfiConverterString.lift(entry),
-                     lines: try FfiConverterSequenceString.lift(lines)
-                )
-            }
-
-            
-            let writeReturn = { () }
-            uniffiTraitInterfaceCallWithError(
-                callStatus: uniffiCallStatus,
-                makeCall: makeCall,
-                writeReturn: writeReturn,
-                lowerError: FfiConverterTypeFfiError_lower
-            )
-        },
-        archiveRemove: { (
-            uniffiHandle: UInt64,
-            entry: RustBuffer,
-            uniffiOutReturn: UnsafeMutableRawPointer,
-            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
-        ) in
-            let makeCall = {
-                () throws -> () in
-                guard let uniffiObj = try? FfiConverterTypeHostPal.handleMap.get(handle: uniffiHandle) else {
-                    throw UniffiInternalError.unexpectedStaleHandle
-                }
-                return try uniffiObj.archiveRemove(
-                     entry: try FfiConverterString.lift(entry)
-                )
-            }
-
-            
-            let writeReturn = { () }
-            uniffiTraitInterfaceCallWithError(
-                callStatus: uniffiCallStatus,
-                makeCall: makeCall,
-                writeReturn: writeReturn,
-                lowerError: FfiConverterTypeFfiError_lower
-            )
-        },
-        archiveEntries: { (
-            uniffiHandle: UInt64,
-            prefix: RustBuffer,
-            uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
-            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
-        ) in
-            let makeCall = {
-                () throws -> [ArchiveEntry] in
-                guard let uniffiObj = try? FfiConverterTypeHostPal.handleMap.get(handle: uniffiHandle) else {
-                    throw UniffiInternalError.unexpectedStaleHandle
-                }
-                return try uniffiObj.archiveEntries(
-                     prefix: try FfiConverterString.lift(prefix)
-                )
-            }
-
-            
-            let writeReturn = { uniffiOutReturn.pointee = FfiConverterSequenceTypeArchiveEntry.lower($0) }
-            uniffiTraitInterfaceCallWithError(
-                callStatus: uniffiCallStatus,
-                makeCall: makeCall,
-                writeReturn: writeReturn,
-                lowerError: FfiConverterTypeFfiError_lower
-            )
-        },
-        storageCapability: { (
-            uniffiHandle: UInt64,
-            uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
-            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
-        ) in
-            let makeCall = {
-                () throws -> StorageCapability in
-                guard let uniffiObj = try? FfiConverterTypeHostPal.handleMap.get(handle: uniffiHandle) else {
-                    throw UniffiInternalError.unexpectedStaleHandle
-                }
-                return uniffiObj.storageCapability(
-                )
-            }
-
-            
-            let writeReturn = { uniffiOutReturn.pointee = FfiConverterTypeStorageCapability_lower($0) }
-            uniffiTraitInterfaceCall(
-                callStatus: uniffiCallStatus,
-                makeCall: makeCall,
-                writeReturn: writeReturn
-            )
         }
     )
 
@@ -6469,213 +4923,6 @@ public func FfiConverterTypeHostPal_lift(_ handle: UInt64) throws -> HostPal {
 #endif
 public func FfiConverterTypeHostPal_lower(_ value: HostPal) -> UInt64 {
     return FfiConverterTypeHostPal.lower(value)
-}
-
-
-
-
-
-
-/**
- * One PAL per agent store (the host keeps one store per PAL); the project record goes through
- * `pal("default")`, in its own namespace.
- */
-public protocol HostPalFactory: AnyObject, Sendable {
-    
-    func pal(agent: String)  -> HostPal
-    
-}
-/**
- * One PAL per agent store (the host keeps one store per PAL); the project record goes through
- * `pal("default")`, in its own namespace.
- */
-open class HostPalFactoryImpl: HostPalFactory, @unchecked Sendable {
-    fileprivate let handle: UInt64
-
-    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    public struct NoHandle {
-        public init() {}
-    }
-
-    // TODO: We'd like this to be `private` but for Swifty reasons,
-    // we can't implement `FfiConverter` without making this `required` and we can't
-    // make it `required` without making it `public`.
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    required public init(unsafeFromHandle handle: UInt64) {
-        self.handle = handle
-    }
-
-    // This constructor can be used to instantiate a fake object.
-    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
-    //
-    // - Warning:
-    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    public init(noHandle: NoHandle) {
-        self.handle = 0
-    }
-
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    public func uniffiCloneHandle() -> UInt64 {
-        return try! rustCall { uniffi_croche_ffi_fn_clone_hostpalfactory(self.handle, $0) }
-    }
-    // No primary constructor declared for this class.
-
-    deinit {
-        if handle == 0 {
-            // Mock objects have handle=0 don't try to free them
-            return
-        }
-
-        try! rustCall { uniffi_croche_ffi_fn_free_hostpalfactory(handle, $0) }
-    }
-
-    
-
-    
-open func pal(agent: String) -> HostPal  {
-    return try!  FfiConverterTypeHostPal_lift(try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_hostpalfactory_pal(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(agent),uniffiCallStatus
-    )
-})
-}
-    
-
-    
-}
-
-
-
-// Put the implementation in a struct so we don't pollute the top-level namespace
-fileprivate struct UniffiCallbackInterfaceHostPalFactory {
-
-    // Create the VTable using a series of closures.
-    // Swift automatically converts these into C callback functions.
-    //
-    // Store the vtable directly.
-    static let vtable: UniffiVTableCallbackInterfaceHostPalFactory = UniffiVTableCallbackInterfaceHostPalFactory(
-        uniffiFree: { (uniffiHandle: UInt64) -> () in
-            do {
-                try FfiConverterTypeHostPalFactory.handleMap.remove(handle: uniffiHandle)
-            } catch {
-                print("Uniffi callback interface HostPalFactory: handle missing in uniffiFree")
-            }
-        },
-        uniffiClone: { (uniffiHandle: UInt64) -> UInt64 in
-            do {
-                return try FfiConverterTypeHostPalFactory.handleMap.clone(handle: uniffiHandle)
-            } catch {
-                fatalError("Uniffi callback interface HostPalFactory: handle missing in uniffiClone")
-            }
-        },
-        pal: { (
-            uniffiHandle: UInt64,
-            agent: RustBuffer,
-            uniffiOutReturn: UnsafeMutablePointer<UInt64>,
-            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
-        ) in
-            let makeCall = {
-                () throws -> HostPal in
-                guard let uniffiObj = try? FfiConverterTypeHostPalFactory.handleMap.get(handle: uniffiHandle) else {
-                    throw UniffiInternalError.unexpectedStaleHandle
-                }
-                return uniffiObj.pal(
-                     agent: try FfiConverterString.lift(agent)
-                )
-            }
-
-            
-            let writeReturn = { uniffiOutReturn.pointee = FfiConverterTypeHostPal_lower($0) }
-            uniffiTraitInterfaceCall(
-                callStatus: uniffiCallStatus,
-                makeCall: makeCall,
-                writeReturn: writeReturn
-            )
-        }
-    )
-
-    // Rust stores this pointer for future callback invocations, so it must live
-    // for the process lifetime (not just for the init function call).
-    //
-    // `nonisolated(unsafe)` is needed under Swift 6 strict concurrency.
-    // This is safe because the pointee is initialized once during static init
-    // and never mutated by either side of the FFI.  Its fields are C function pointers.
-    nonisolated(unsafe) static let vtablePtr: UnsafePointer<UniffiVTableCallbackInterfaceHostPalFactory> = {
-        let ptr = UnsafeMutablePointer<UniffiVTableCallbackInterfaceHostPalFactory>.allocate(capacity: 1)
-        ptr.initialize(to: vtable)
-        return UnsafePointer(ptr)
-    }()
-}
-
-private func uniffiCallbackInitHostPalFactory() {
-    uniffi_croche_ffi_fn_init_callback_vtable_hostpalfactory(UniffiCallbackInterfaceHostPalFactory.vtablePtr)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public struct FfiConverterTypeHostPalFactory: FfiConverter {
-    fileprivate static let handleMap = UniffiHandleMap<HostPalFactory>()
-
-    typealias FfiType = UInt64
-    typealias SwiftType = HostPalFactory
-
-    public static func lift(_ handle: UInt64) throws -> HostPalFactory {
-        if ((handle & 1) == 0) {
-            // Rust-generated handle, construct a new class that uses the handle to implement the
-            // interface
-            return HostPalFactoryImpl(unsafeFromHandle: handle)
-        } else {
-            // Swift-generated handle, get the object from the handle map
-            return try handleMap.remove(handle: handle)
-        }
-    }
-
-    public static func lower(_ value: HostPalFactory) -> UInt64 {
-         if let rustImpl = value as? HostPalFactoryImpl {
-             // Rust-implemented object.  Clone the handle and return it
-            return rustImpl.uniffiCloneHandle()
-         } else {
-            // Swift object, generate a new vtable handle and return that.
-            return handleMap.insert(obj: value)
-         }
-    }
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HostPalFactory {
-        let handle: UInt64 = try readInt(&buf)
-        return try lift(handle)
-    }
-
-    public static func write(_ value: HostPalFactory, into buf: inout [UInt8]) {
-        writeInt(&buf, lower(value))
-    }
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeHostPalFactory_lift(_ handle: UInt64) throws -> HostPalFactory {
-    return try FfiConverterTypeHostPalFactory.lift(handle)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeHostPalFactory_lower(_ value: HostPalFactory) -> UInt64 {
-    return FfiConverterTypeHostPalFactory.lower(value)
 }
 
 
@@ -6819,348 +5066,10 @@ public func FfiConverterTypeHttpSink_lower(_ value: HttpSink) -> UInt64 {
 
 
 
-
-
-/**
- * A clear `begin_clear_history` admitted. `finish` waits for it; dropped unwaited, it still
- * runs in its place if it had started, and leaves the queue if it was still waiting there.
- */
-public protocol PendingClearProtocol: AnyObject, Sendable {
-    
-    /**
-     * Blocks until the clear is done (call off the main thread). Called again, it returns the
-     * same outcome. (Not `wait`: a Kotlin `wait()` without a result is `Object.wait`.)
-     */
-    func finish() throws 
-    
-}
-/**
- * A clear `begin_clear_history` admitted. `finish` waits for it; dropped unwaited, it still
- * runs in its place if it had started, and leaves the queue if it was still waiting there.
- */
-open class PendingClear: PendingClearProtocol, @unchecked Sendable {
-    fileprivate let handle: UInt64
-
-    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    public struct NoHandle {
-        public init() {}
-    }
-
-    // TODO: We'd like this to be `private` but for Swifty reasons,
-    // we can't implement `FfiConverter` without making this `required` and we can't
-    // make it `required` without making it `public`.
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    required public init(unsafeFromHandle handle: UInt64) {
-        self.handle = handle
-    }
-
-    // This constructor can be used to instantiate a fake object.
-    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
-    //
-    // - Warning:
-    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    public init(noHandle: NoHandle) {
-        self.handle = 0
-    }
-
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    public func uniffiCloneHandle() -> UInt64 {
-        return try! rustCall { uniffi_croche_ffi_fn_clone_pendingclear(self.handle, $0) }
-    }
-    // No primary constructor declared for this class.
-
-    deinit {
-        if handle == 0 {
-            // Mock objects have handle=0 don't try to free them
-            return
-        }
-
-        try! rustCall { uniffi_croche_ffi_fn_free_pendingclear(handle, $0) }
-    }
-
-    
-
-    
-    /**
-     * Blocks until the clear is done (call off the main thread). Called again, it returns the
-     * same outcome. (Not `wait`: a Kotlin `wait()` without a result is `Object.wait`.)
-     */
-open func finish()throws   {try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_pendingclear_finish(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-}
-}
-    
-
-    
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public struct FfiConverterTypePendingClear: FfiConverter {
-    typealias FfiType = UInt64
-    typealias SwiftType = PendingClear
-
-    public static func lift(_ handle: UInt64) throws -> PendingClear {
-        return PendingClear(unsafeFromHandle: handle)
-    }
-
-    public static func lower(_ value: PendingClear) -> UInt64 {
-        return value.uniffiCloneHandle()
-    }
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PendingClear {
-        let handle: UInt64 = try readInt(&buf)
-        return try lift(handle)
-    }
-
-    public static func write(_ value: PendingClear, into buf: inout [UInt8]) {
-        writeInt(&buf, lower(value))
-    }
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypePendingClear_lift(_ handle: UInt64) throws -> PendingClear {
-    return try FfiConverterTypePendingClear.lift(handle)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypePendingClear_lower(_ value: PendingClear) -> UInt64 {
-    return FfiConverterTypePendingClear.lower(value)
-}
-
-
-
-
-
-
-/**
- * A send `begin_send` admitted. `wait` for its result; dropping it unwaited cancels it.
- */
-public protocol PendingSendProtocol: AnyObject, Sendable {
-    
-    /**
-     * Cancels this send, as its `CancelToken` does: held, it is dropped; running, its turn
-     * stops (a turn shared with other sends stops when its last caller does).
-     */
-    func cancel() 
-    
-    /**
-     * Blocks until the send's result (call off the main thread). Called again, it returns the
-     * same result.
-     */
-    func wait() throws  -> String
-    
-}
-/**
- * A send `begin_send` admitted. `wait` for its result; dropping it unwaited cancels it.
- */
-open class PendingSend: PendingSendProtocol, @unchecked Sendable {
-    fileprivate let handle: UInt64
-
-    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    public struct NoHandle {
-        public init() {}
-    }
-
-    // TODO: We'd like this to be `private` but for Swifty reasons,
-    // we can't implement `FfiConverter` without making this `required` and we can't
-    // make it `required` without making it `public`.
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    required public init(unsafeFromHandle handle: UInt64) {
-        self.handle = handle
-    }
-
-    // This constructor can be used to instantiate a fake object.
-    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
-    //
-    // - Warning:
-    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    public init(noHandle: NoHandle) {
-        self.handle = 0
-    }
-
-#if swift(>=5.8)
-    @_documentation(visibility: private)
-#endif
-    public func uniffiCloneHandle() -> UInt64 {
-        return try! rustCall { uniffi_croche_ffi_fn_clone_pendingsend(self.handle, $0) }
-    }
-    // No primary constructor declared for this class.
-
-    deinit {
-        if handle == 0 {
-            // Mock objects have handle=0 don't try to free them
-            return
-        }
-
-        try! rustCall { uniffi_croche_ffi_fn_free_pendingsend(handle, $0) }
-    }
-
-    
-
-    
-    /**
-     * Cancels this send, as its `CancelToken` does: held, it is dropped; running, its turn
-     * stops (a turn shared with other sends stops when its last caller does).
-     */
-open func cancel()  {try! rustCall() {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_pendingsend_cancel(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-}
-}
-    
-    /**
-     * Blocks until the send's result (call off the main thread). Called again, it returns the
-     * same result.
-     */
-open func wait()throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_croche_ffi_fn_method_pendingsend_wait(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-
-    
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public struct FfiConverterTypePendingSend: FfiConverter {
-    typealias FfiType = UInt64
-    typealias SwiftType = PendingSend
-
-    public static func lift(_ handle: UInt64) throws -> PendingSend {
-        return PendingSend(unsafeFromHandle: handle)
-    }
-
-    public static func lower(_ value: PendingSend) -> UInt64 {
-        return value.uniffiCloneHandle()
-    }
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PendingSend {
-        let handle: UInt64 = try readInt(&buf)
-        return try lift(handle)
-    }
-
-    public static func write(_ value: PendingSend, into buf: inout [UInt8]) {
-        writeInt(&buf, lower(value))
-    }
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypePendingSend_lift(_ handle: UInt64) throws -> PendingSend {
-    return try FfiConverterTypePendingSend.lift(handle)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypePendingSend_lower(_ value: PendingSend) -> UInt64 {
-    return FfiConverterTypePendingSend.lower(value)
-}
-
-
-
-
-/**
- * One archive entry and its size in bytes.
- */
-public struct ArchiveEntry: Equatable, Hashable {
-    public var entry: String
-    public var bytes: UInt64
-
-    // Default memberwise initializers are never public by default, so we
-    // declare one manually.
-    public init(entry: String, bytes: UInt64) {
-        self.entry = entry
-        self.bytes = bytes
-    }
-
-    
-
-    
-}
-
-#if compiler(>=6)
-extension ArchiveEntry: Sendable {}
-#endif
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public struct FfiConverterTypeArchiveEntry: FfiConverterRustBuffer {
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ArchiveEntry {
-        return
-            try ArchiveEntry(
-                entry: FfiConverterString.read(from: &buf), 
-                bytes: FfiConverterUInt64.read(from: &buf)
-        )
-    }
-
-    public static func write(_ value: ArchiveEntry, into buf: inout [UInt8]) {
-        FfiConverterString.write(value.entry, into: &buf)
-        FfiConverterUInt64.write(value.bytes, into: &buf)
-    }
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeArchiveEntry_lift(_ buf: RustBuffer) throws -> ArchiveEntry {
-    return try FfiConverterTypeArchiveEntry.lift(buf)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeArchiveEntry_lower(_ value: ArchiveEntry) -> RustBuffer {
-    return FfiConverterTypeArchiveEntry.lower(value)
-}
-
-
 /**
  * Owned source bytes, indexed into input.input. Never serialized or logged.
  */
-public struct CoreImageInput: Equatable, Hashable {
+public struct CoreAttachmentInput: Equatable, Hashable {
     public var element: UInt32
     public var bytes: Data
 
@@ -7177,22 +5086,22 @@ public struct CoreImageInput: Equatable, Hashable {
 }
 
 #if compiler(>=6)
-extension CoreImageInput: Sendable {}
+extension CoreAttachmentInput: Sendable {}
 #endif
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public struct FfiConverterTypeCoreImageInput: FfiConverterRustBuffer {
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CoreImageInput {
+public struct FfiConverterTypeCoreAttachmentInput: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CoreAttachmentInput {
         return
-            try CoreImageInput(
+            try CoreAttachmentInput(
                 element: FfiConverterUInt32.read(from: &buf), 
                 bytes: FfiConverterData.read(from: &buf)
         )
     }
 
-    public static func write(_ value: CoreImageInput, into buf: inout [UInt8]) {
+    public static func write(_ value: CoreAttachmentInput, into buf: inout [UInt8]) {
         FfiConverterUInt32.write(value.element, into: &buf)
         FfiConverterData.write(value.bytes, into: &buf)
     }
@@ -7202,15 +5111,239 @@ public struct FfiConverterTypeCoreImageInput: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeCoreImageInput_lift(_ buf: RustBuffer) throws -> CoreImageInput {
-    return try FfiConverterTypeCoreImageInput.lift(buf)
+public func FfiConverterTypeCoreAttachmentInput_lift(_ buf: RustBuffer) throws -> CoreAttachmentInput {
+    return try FfiConverterTypeCoreAttachmentInput.lift(buf)
 }
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeCoreImageInput_lower(_ value: CoreImageInput) -> RustBuffer {
-    return FfiConverterTypeCoreImageInput.lower(value)
+public func FfiConverterTypeCoreAttachmentInput_lower(_ value: CoreAttachmentInput) -> RustBuffer {
+    return FfiConverterTypeCoreAttachmentInput.lower(value)
+}
+
+
+public struct CoreStateCondition: Equatable, Hashable {
+    public var key: String
+    public var version: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(key: String, version: String?) {
+        self.key = key
+        self.version = version
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension CoreStateCondition: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCoreStateCondition: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CoreStateCondition {
+        return
+            try CoreStateCondition(
+                key: FfiConverterString.read(from: &buf), 
+                version: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CoreStateCondition, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.key, into: &buf)
+        FfiConverterOptionString.write(value.version, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCoreStateCondition_lift(_ buf: RustBuffer) throws -> CoreStateCondition {
+    return try FfiConverterTypeCoreStateCondition.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCoreStateCondition_lower(_ value: CoreStateCondition) -> RustBuffer {
+    return FfiConverterTypeCoreStateCondition.lower(value)
+}
+
+
+public struct CoreStateEntry: Equatable, Hashable {
+    public var key: String
+    public var value: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(key: String, value: String) {
+        self.key = key
+        self.value = value
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension CoreStateEntry: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCoreStateEntry: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CoreStateEntry {
+        return
+            try CoreStateEntry(
+                key: FfiConverterString.read(from: &buf), 
+                value: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CoreStateEntry, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.key, into: &buf)
+        FfiConverterString.write(value.value, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCoreStateEntry_lift(_ buf: RustBuffer) throws -> CoreStateEntry {
+    return try FfiConverterTypeCoreStateEntry.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCoreStateEntry_lower(_ value: CoreStateEntry) -> RustBuffer {
+    return FfiConverterTypeCoreStateEntry.lower(value)
+}
+
+
+public struct CoreStateListOptions: Equatable, Hashable {
+    public var start: String?
+    public var reverse: Bool
+    public var limit: UInt32?
+    public var cursor: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(start: String?, reverse: Bool, limit: UInt32?, cursor: String?) {
+        self.start = start
+        self.reverse = reverse
+        self.limit = limit
+        self.cursor = cursor
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension CoreStateListOptions: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCoreStateListOptions: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CoreStateListOptions {
+        return
+            try CoreStateListOptions(
+                start: FfiConverterOptionString.read(from: &buf), 
+                reverse: FfiConverterBool.read(from: &buf), 
+                limit: FfiConverterOptionUInt32.read(from: &buf), 
+                cursor: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CoreStateListOptions, into buf: inout [UInt8]) {
+        FfiConverterOptionString.write(value.start, into: &buf)
+        FfiConverterBool.write(value.reverse, into: &buf)
+        FfiConverterOptionUInt32.write(value.limit, into: &buf)
+        FfiConverterOptionString.write(value.cursor, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCoreStateListOptions_lift(_ buf: RustBuffer) throws -> CoreStateListOptions {
+    return try FfiConverterTypeCoreStateListOptions.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCoreStateListOptions_lower(_ value: CoreStateListOptions) -> RustBuffer {
+    return FfiConverterTypeCoreStateListOptions.lower(value)
+}
+
+
+public struct CoreStatePage: Equatable, Hashable {
+    public var entries: [CoreStateEntry]
+    public var nextCursor: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(entries: [CoreStateEntry], nextCursor: String?) {
+        self.entries = entries
+        self.nextCursor = nextCursor
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension CoreStatePage: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCoreStatePage: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CoreStatePage {
+        return
+            try CoreStatePage(
+                entries: FfiConverterSequenceTypeCoreStateEntry.read(from: &buf), 
+                nextCursor: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CoreStatePage, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeCoreStateEntry.write(value.entries, into: &buf)
+        FfiConverterOptionString.write(value.nextCursor, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCoreStatePage_lift(_ buf: RustBuffer) throws -> CoreStatePage {
+    return try FfiConverterTypeCoreStatePage.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCoreStatePage_lower(_ value: CoreStatePage) -> RustBuffer {
+    return FfiConverterTypeCoreStatePage.lower(value)
 }
 
 
@@ -7276,6 +5409,172 @@ public func FfiConverterTypeCoreToolRegistration_lower(_ value: CoreToolRegistra
 }
 
 
+public struct CoreVersionedValue: Equatable, Hashable {
+    public var value: String?
+    public var version: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(value: String?, version: String?) {
+        self.value = value
+        self.version = version
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension CoreVersionedValue: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCoreVersionedValue: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CoreVersionedValue {
+        return
+            try CoreVersionedValue(
+                value: FfiConverterOptionString.read(from: &buf), 
+                version: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CoreVersionedValue, into buf: inout [UInt8]) {
+        FfiConverterOptionString.write(value.value, into: &buf)
+        FfiConverterOptionString.write(value.version, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCoreVersionedValue_lift(_ buf: RustBuffer) throws -> CoreVersionedValue {
+    return try FfiConverterTypeCoreVersionedValue.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCoreVersionedValue_lower(_ value: CoreVersionedValue) -> RustBuffer {
+    return FfiConverterTypeCoreVersionedValue.lower(value)
+}
+
+
+public struct PalBlobEntry: Equatable, Hashable {
+    public var key: String
+    public var size: UInt64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(key: String, size: UInt64) {
+        self.key = key
+        self.size = size
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension PalBlobEntry: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePalBlobEntry: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PalBlobEntry {
+        return
+            try PalBlobEntry(
+                key: FfiConverterString.read(from: &buf), 
+                size: FfiConverterUInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PalBlobEntry, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.key, into: &buf)
+        FfiConverterUInt64.write(value.size, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePalBlobEntry_lift(_ buf: RustBuffer) throws -> PalBlobEntry {
+    return try FfiConverterTypePalBlobEntry.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePalBlobEntry_lower(_ value: PalBlobEntry) -> RustBuffer {
+    return FfiConverterTypePalBlobEntry.lower(value)
+}
+
+
+public struct PalBlobReply: Equatable, Hashable {
+    public var bytes: Data?
+    public var entries: [PalBlobEntry]
+    public var nextCursor: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(bytes: Data?, entries: [PalBlobEntry], nextCursor: String?) {
+        self.bytes = bytes
+        self.entries = entries
+        self.nextCursor = nextCursor
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension PalBlobReply: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePalBlobReply: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PalBlobReply {
+        return
+            try PalBlobReply(
+                bytes: FfiConverterOptionData.read(from: &buf), 
+                entries: FfiConverterSequenceTypePalBlobEntry.read(from: &buf), 
+                nextCursor: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PalBlobReply, into buf: inout [UInt8]) {
+        FfiConverterOptionData.write(value.bytes, into: &buf)
+        FfiConverterSequenceTypePalBlobEntry.write(value.entries, into: &buf)
+        FfiConverterOptionString.write(value.nextCursor, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePalBlobReply_lift(_ buf: RustBuffer) throws -> PalBlobReply {
+    return try FfiConverterTypePalBlobReply.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePalBlobReply_lower(_ value: PalBlobReply) -> RustBuffer {
+    return FfiConverterTypePalBlobReply.lower(value)
+}
+
+
 public struct PalCapturedImageSource: Equatable, Hashable {
     public var element: UInt32
     public var kind: String
@@ -7331,74 +5630,6 @@ public func FfiConverterTypePalCapturedImageSource_lift(_ buf: RustBuffer) throw
 #endif
 public func FfiConverterTypePalCapturedImageSource_lower(_ value: PalCapturedImageSource) -> RustBuffer {
     return FfiConverterTypePalCapturedImageSource.lower(value)
-}
-
-
-public struct PalDecodedImage: Equatable, Hashable {
-    public var handle: String
-    public var width: UInt32
-    public var height: UInt32
-    /**
-     * Some(true) means a non-opaque pixel, NOT just an alpha-capable format.
-     */
-    public var hasAlpha: Bool?
-
-    // Default memberwise initializers are never public by default, so we
-    // declare one manually.
-    public init(handle: String, width: UInt32, height: UInt32, 
-        /**
-         * Some(true) means a non-opaque pixel, NOT just an alpha-capable format.
-         */hasAlpha: Bool?) {
-        self.handle = handle
-        self.width = width
-        self.height = height
-        self.hasAlpha = hasAlpha
-    }
-
-    
-
-    
-}
-
-#if compiler(>=6)
-extension PalDecodedImage: Sendable {}
-#endif
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public struct FfiConverterTypePalDecodedImage: FfiConverterRustBuffer {
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PalDecodedImage {
-        return
-            try PalDecodedImage(
-                handle: FfiConverterString.read(from: &buf), 
-                width: FfiConverterUInt32.read(from: &buf), 
-                height: FfiConverterUInt32.read(from: &buf), 
-                hasAlpha: FfiConverterOptionBool.read(from: &buf)
-        )
-    }
-
-    public static func write(_ value: PalDecodedImage, into buf: inout [UInt8]) {
-        FfiConverterString.write(value.handle, into: &buf)
-        FfiConverterUInt32.write(value.width, into: &buf)
-        FfiConverterUInt32.write(value.height, into: &buf)
-        FfiConverterOptionBool.write(value.hasAlpha, into: &buf)
-    }
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypePalDecodedImage_lift(_ buf: RustBuffer) throws -> PalDecodedImage {
-    return try FfiConverterTypePalDecodedImage.lift(buf)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypePalDecodedImage_lower(_ value: PalDecodedImage) -> RustBuffer {
-    return FfiConverterTypePalDecodedImage.lower(value)
 }
 
 
@@ -7596,60 +5827,6 @@ public func FfiConverterTypePalImageBytes_lower(_ value: PalImageBytes) -> RustB
 }
 
 
-public struct PalImageDecodeOptions: Equatable, Hashable {
-    public var frame: UInt32
-    public var applyOrientation: Bool
-
-    // Default memberwise initializers are never public by default, so we
-    // declare one manually.
-    public init(frame: UInt32, applyOrientation: Bool) {
-        self.frame = frame
-        self.applyOrientation = applyOrientation
-    }
-
-    
-
-    
-}
-
-#if compiler(>=6)
-extension PalImageDecodeOptions: Sendable {}
-#endif
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public struct FfiConverterTypePalImageDecodeOptions: FfiConverterRustBuffer {
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PalImageDecodeOptions {
-        return
-            try PalImageDecodeOptions(
-                frame: FfiConverterUInt32.read(from: &buf), 
-                applyOrientation: FfiConverterBool.read(from: &buf)
-        )
-    }
-
-    public static func write(_ value: PalImageDecodeOptions, into buf: inout [UInt8]) {
-        FfiConverterUInt32.write(value.frame, into: &buf)
-        FfiConverterBool.write(value.applyOrientation, into: &buf)
-    }
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypePalImageDecodeOptions_lift(_ buf: RustBuffer) throws -> PalImageDecodeOptions {
-    return try FfiConverterTypePalImageDecodeOptions.lift(buf)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypePalImageDecodeOptions_lower(_ value: PalImageDecodeOptions) -> RustBuffer {
-    return FfiConverterTypePalImageDecodeOptions.lower(value)
-}
-
-
 public struct PalImagePreparePlan: Equatable, Hashable {
     public var maxSide: UInt32?
     public var maxBytes: UInt64
@@ -7758,21 +5935,18 @@ public func FfiConverterTypePalImageReadRequest_lower(_ value: PalImageReadReque
 }
 
 
-public struct PalImageRenderRequest: Equatable, Hashable {
-    public var handle: String
-    public var width: UInt32
-    public var height: UInt32
-    public var format: PalImageFormat
-    public var quality: Double?
+/**
+ * Metadata stays JSON; encoded bytes cross as an owned buffer, never base64.
+ */
+public struct PalImageReply: Equatable, Hashable {
+    public var metadataJson: String
+    public var bytes: Data
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(handle: String, width: UInt32, height: UInt32, format: PalImageFormat, quality: Double?) {
-        self.handle = handle
-        self.width = width
-        self.height = height
-        self.format = format
-        self.quality = quality
+    public init(metadataJson: String, bytes: Data) {
+        self.metadataJson = metadataJson
+        self.bytes = bytes
     }
 
     
@@ -7781,30 +5955,24 @@ public struct PalImageRenderRequest: Equatable, Hashable {
 }
 
 #if compiler(>=6)
-extension PalImageRenderRequest: Sendable {}
+extension PalImageReply: Sendable {}
 #endif
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public struct FfiConverterTypePalImageRenderRequest: FfiConverterRustBuffer {
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PalImageRenderRequest {
+public struct FfiConverterTypePalImageReply: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PalImageReply {
         return
-            try PalImageRenderRequest(
-                handle: FfiConverterString.read(from: &buf), 
-                width: FfiConverterUInt32.read(from: &buf), 
-                height: FfiConverterUInt32.read(from: &buf), 
-                format: FfiConverterTypePalImageFormat.read(from: &buf), 
-                quality: FfiConverterOptionDouble.read(from: &buf)
+            try PalImageReply(
+                metadataJson: FfiConverterString.read(from: &buf), 
+                bytes: FfiConverterData.read(from: &buf)
         )
     }
 
-    public static func write(_ value: PalImageRenderRequest, into buf: inout [UInt8]) {
-        FfiConverterString.write(value.handle, into: &buf)
-        FfiConverterUInt32.write(value.width, into: &buf)
-        FfiConverterUInt32.write(value.height, into: &buf)
-        FfiConverterTypePalImageFormat.write(value.format, into: &buf)
-        FfiConverterOptionDouble.write(value.quality, into: &buf)
+    public static func write(_ value: PalImageReply, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.metadataJson, into: &buf)
+        FfiConverterData.write(value.bytes, into: &buf)
     }
 }
 
@@ -7812,15 +5980,15 @@ public struct FfiConverterTypePalImageRenderRequest: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypePalImageRenderRequest_lift(_ buf: RustBuffer) throws -> PalImageRenderRequest {
-    return try FfiConverterTypePalImageRenderRequest.lift(buf)
+public func FfiConverterTypePalImageReply_lift(_ buf: RustBuffer) throws -> PalImageReply {
+    return try FfiConverterTypePalImageReply.lift(buf)
 }
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypePalImageRenderRequest_lower(_ value: PalImageRenderRequest) -> RustBuffer {
-    return FfiConverterTypePalImageRenderRequest.lower(value)
+public func FfiConverterTypePalImageReply_lower(_ value: PalImageReply) -> RustBuffer {
+    return FfiConverterTypePalImageReply.lower(value)
 }
 
 
@@ -7829,16 +5997,14 @@ public struct PalPlatformFacts: Equatable, Hashable {
     public var debuggable: Bool?
     public var locale: String?
     public var attestationPlatform: String?
-    public var browserFetch: Bool?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(targetKind: PalTargetKind, debuggable: Bool?, locale: String?, attestationPlatform: String?, browserFetch: Bool?) {
+    public init(targetKind: PalTargetKind, debuggable: Bool?, locale: String?, attestationPlatform: String?) {
         self.targetKind = targetKind
         self.debuggable = debuggable
         self.locale = locale
         self.attestationPlatform = attestationPlatform
-        self.browserFetch = browserFetch
     }
 
     
@@ -7860,8 +6026,7 @@ public struct FfiConverterTypePalPlatformFacts: FfiConverterRustBuffer {
                 targetKind: FfiConverterTypePalTargetKind.read(from: &buf), 
                 debuggable: FfiConverterOptionBool.read(from: &buf), 
                 locale: FfiConverterOptionString.read(from: &buf), 
-                attestationPlatform: FfiConverterOptionString.read(from: &buf), 
-                browserFetch: FfiConverterOptionBool.read(from: &buf)
+                attestationPlatform: FfiConverterOptionString.read(from: &buf)
         )
     }
 
@@ -7870,7 +6035,6 @@ public struct FfiConverterTypePalPlatformFacts: FfiConverterRustBuffer {
         FfiConverterOptionBool.write(value.debuggable, into: &buf)
         FfiConverterOptionString.write(value.locale, into: &buf)
         FfiConverterOptionString.write(value.attestationPlatform, into: &buf)
-        FfiConverterOptionBool.write(value.browserFetch, into: &buf)
     }
 }
 
@@ -7887,181 +6051,6 @@ public func FfiConverterTypePalPlatformFacts_lift(_ buf: RustBuffer) throws -> P
 #endif
 public func FfiConverterTypePalPlatformFacts_lower(_ value: PalPlatformFacts) -> RustBuffer {
     return FfiConverterTypePalPlatformFacts.lower(value)
-}
-
-
-/**
- * `Croche.open`'s options (#377 6078466532). `host` and `bundledConfig` are JSON text.
- */
-public struct ProjectOpenOptions: Equatable, Hashable {
-    /**
-     * `{projectKey, serverKey?, debugKey?, debugVisibility?, requestTimeoutMs?,
-     * maxPendingEvents?, syncIntervalMs?, maintenanceBackoffMs?, archive?}`.
-     */
-    public var host: String
-    public var user: String?
-    /**
-     * A ProjectConfig, or the export `{version, revision, config}`.
-     */
-    public var bundledConfig: String
-    /**
-     * The tool names the app registered handlers for.
-     */
-    public var handlers: [String]
-    public var language: String?
-    public var streaming: Bool
-    public var backgroundSync: Bool
-    public var maintenanceIntervalMs: Double
-
-    // Default memberwise initializers are never public by default, so we
-    // declare one manually.
-    public init(
-        /**
-         * `{projectKey, serverKey?, debugKey?, debugVisibility?, requestTimeoutMs?,
-         * maxPendingEvents?, syncIntervalMs?, maintenanceBackoffMs?, archive?}`.
-         */host: String, user: String?, 
-        /**
-         * A ProjectConfig, or the export `{version, revision, config}`.
-         */bundledConfig: String, 
-        /**
-         * The tool names the app registered handlers for.
-         */handlers: [String], language: String?, streaming: Bool, backgroundSync: Bool, maintenanceIntervalMs: Double) {
-        self.host = host
-        self.user = user
-        self.bundledConfig = bundledConfig
-        self.handlers = handlers
-        self.language = language
-        self.streaming = streaming
-        self.backgroundSync = backgroundSync
-        self.maintenanceIntervalMs = maintenanceIntervalMs
-    }
-
-    
-
-    
-}
-
-#if compiler(>=6)
-extension ProjectOpenOptions: Sendable {}
-#endif
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public struct FfiConverterTypeProjectOpenOptions: FfiConverterRustBuffer {
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ProjectOpenOptions {
-        return
-            try ProjectOpenOptions(
-                host: FfiConverterString.read(from: &buf), 
-                user: FfiConverterOptionString.read(from: &buf), 
-                bundledConfig: FfiConverterString.read(from: &buf), 
-                handlers: FfiConverterSequenceString.read(from: &buf), 
-                language: FfiConverterOptionString.read(from: &buf), 
-                streaming: FfiConverterBool.read(from: &buf), 
-                backgroundSync: FfiConverterBool.read(from: &buf), 
-                maintenanceIntervalMs: FfiConverterDouble.read(from: &buf)
-        )
-    }
-
-    public static func write(_ value: ProjectOpenOptions, into buf: inout [UInt8]) {
-        FfiConverterString.write(value.host, into: &buf)
-        FfiConverterOptionString.write(value.user, into: &buf)
-        FfiConverterString.write(value.bundledConfig, into: &buf)
-        FfiConverterSequenceString.write(value.handlers, into: &buf)
-        FfiConverterOptionString.write(value.language, into: &buf)
-        FfiConverterBool.write(value.streaming, into: &buf)
-        FfiConverterBool.write(value.backgroundSync, into: &buf)
-        FfiConverterDouble.write(value.maintenanceIntervalMs, into: &buf)
-    }
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeProjectOpenOptions_lift(_ buf: RustBuffer) throws -> ProjectOpenOptions {
-    return try FfiConverterTypeProjectOpenOptions.lift(buf)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeProjectOpenOptions_lower(_ value: ProjectOpenOptions) -> RustBuffer {
-    return FfiConverterTypeProjectOpenOptions.lower(value)
-}
-
-
-public struct RuntimeOpenOptions: Equatable, Hashable {
-    /**
-     * Where state is stored; by default derived from the configuration.
-     */
-    public var storageKey: String?
-    public var streaming: Bool
-    /**
-     * Upkeep on the host's timer (`HostPal::wake`). Off: the host calls `maintain` itself.
-     */
-    public var backgroundSync: Bool
-    public var maintenanceIntervalMs: Double
-
-    // Default memberwise initializers are never public by default, so we
-    // declare one manually.
-    public init(
-        /**
-         * Where state is stored; by default derived from the configuration.
-         */storageKey: String?, streaming: Bool, 
-        /**
-         * Upkeep on the host's timer (`HostPal::wake`). Off: the host calls `maintain` itself.
-         */backgroundSync: Bool, maintenanceIntervalMs: Double) {
-        self.storageKey = storageKey
-        self.streaming = streaming
-        self.backgroundSync = backgroundSync
-        self.maintenanceIntervalMs = maintenanceIntervalMs
-    }
-
-    
-
-    
-}
-
-#if compiler(>=6)
-extension RuntimeOpenOptions: Sendable {}
-#endif
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public struct FfiConverterTypeRuntimeOpenOptions: FfiConverterRustBuffer {
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RuntimeOpenOptions {
-        return
-            try RuntimeOpenOptions(
-                storageKey: FfiConverterOptionString.read(from: &buf), 
-                streaming: FfiConverterBool.read(from: &buf), 
-                backgroundSync: FfiConverterBool.read(from: &buf), 
-                maintenanceIntervalMs: FfiConverterDouble.read(from: &buf)
-        )
-    }
-
-    public static func write(_ value: RuntimeOpenOptions, into buf: inout [UInt8]) {
-        FfiConverterOptionString.write(value.storageKey, into: &buf)
-        FfiConverterBool.write(value.streaming, into: &buf)
-        FfiConverterBool.write(value.backgroundSync, into: &buf)
-        FfiConverterDouble.write(value.maintenanceIntervalMs, into: &buf)
-    }
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeRuntimeOpenOptions_lift(_ buf: RustBuffer) throws -> RuntimeOpenOptions {
-    return try FfiConverterTypeRuntimeOpenOptions.lift(buf)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeRuntimeOpenOptions_lower(_ value: RuntimeOpenOptions) -> RustBuffer {
-    return FfiConverterTypeRuntimeOpenOptions.lower(value)
 }
 
 
@@ -8352,6 +6341,148 @@ public func FfiConverterTypeCorePalError_lower(_ value: CorePalError) -> RustBuf
 }
 
 
+
+public enum CoreStateCommit: Equatable, Hashable {
+    
+    case committed(version: String?
+    )
+    case conflict
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension CoreStateCommit: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCoreStateCommit: FfiConverterRustBuffer {
+    typealias SwiftType = CoreStateCommit
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CoreStateCommit {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .committed(version: try FfiConverterOptionString.read(from: &buf)
+        )
+        
+        case 2: return .conflict
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: CoreStateCommit, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .committed(version):
+            writeInt(&buf, Int32(1))
+            FfiConverterOptionString.write(version, into: &buf)
+            
+        
+        case .conflict:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCoreStateCommit_lift(_ buf: RustBuffer) throws -> CoreStateCommit {
+    return try FfiConverterTypeCoreStateCommit.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCoreStateCommit_lower(_ value: CoreStateCommit) -> RustBuffer {
+    return FfiConverterTypeCoreStateCommit.lower(value)
+}
+
+
+
+
+public enum CoreStateOp: Equatable, Hashable {
+    
+    case put(key: String, value: String
+    )
+    case delete(key: String
+    )
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension CoreStateOp: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCoreStateOp: FfiConverterRustBuffer {
+    typealias SwiftType = CoreStateOp
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CoreStateOp {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .put(key: try FfiConverterString.read(from: &buf), value: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 2: return .delete(key: try FfiConverterString.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: CoreStateOp, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .put(key,value):
+            writeInt(&buf, Int32(1))
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterString.write(value, into: &buf)
+            
+        
+        case let .delete(key):
+            writeInt(&buf, Int32(2))
+            FfiConverterString.write(key, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCoreStateOp_lift(_ buf: RustBuffer) throws -> CoreStateOp {
+    return try FfiConverterTypeCoreStateOp.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCoreStateOp_lower(_ value: CoreStateOp) -> RustBuffer {
+    return FfiConverterTypeCoreStateOp.lower(value)
+}
+
+
+
 /**
  * Storage callbacks report exception text only. Core owns all error policy.
  */
@@ -8428,6 +6559,78 @@ public func FfiConverterTypeCoreStorageFailure_lift(_ buf: RustBuffer) throws ->
 public func FfiConverterTypeCoreStorageFailure_lower(_ value: CoreStorageFailure) -> RustBuffer {
     return FfiConverterTypeCoreStorageFailure.lower(value)
 }
+
+
+
+public enum CoreWriteOutcome: Equatable, Hashable {
+    
+    case written(version: String?
+    )
+    case conflict(version: String?
+    )
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension CoreWriteOutcome: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCoreWriteOutcome: FfiConverterRustBuffer {
+    typealias SwiftType = CoreWriteOutcome
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CoreWriteOutcome {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .written(version: try FfiConverterOptionString.read(from: &buf)
+        )
+        
+        case 2: return .conflict(version: try FfiConverterOptionString.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: CoreWriteOutcome, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .written(version):
+            writeInt(&buf, Int32(1))
+            FfiConverterOptionString.write(version, into: &buf)
+            
+        
+        case let .conflict(version):
+            writeInt(&buf, Int32(2))
+            FfiConverterOptionString.write(version, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCoreWriteOutcome_lift(_ buf: RustBuffer) throws -> CoreWriteOutcome {
+    return try FfiConverterTypeCoreWriteOutcome.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCoreWriteOutcome_lower(_ value: CoreWriteOutcome) -> RustBuffer {
+    return FfiConverterTypeCoreWriteOutcome.lower(value)
+}
+
 
 
 /**
@@ -8575,72 +6778,6 @@ public func FfiConverterTypeHostStreamPlatform_lift(_ buf: RustBuffer) throws ->
 #endif
 public func FfiConverterTypeHostStreamPlatform_lower(_ value: HostStreamPlatform) -> RustBuffer {
     return FfiConverterTypeHostStreamPlatform.lower(value)
-}
-
-
-
-
-public enum PalImageFormat: Equatable, Hashable {
-    
-    case png
-    case jpeg
-
-
-
-
-
-}
-
-#if compiler(>=6)
-extension PalImageFormat: Sendable {}
-#endif
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public struct FfiConverterTypePalImageFormat: FfiConverterRustBuffer {
-    typealias SwiftType = PalImageFormat
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PalImageFormat {
-        let variant: Int32 = try readInt(&buf)
-        switch variant {
-        
-        case 1: return .png
-        
-        case 2: return .jpeg
-        
-        default: throw UniffiInternalError.unexpectedEnumCase
-        }
-    }
-
-    public static func write(_ value: PalImageFormat, into buf: inout [UInt8]) {
-        switch value {
-        
-        
-        case .png:
-            writeInt(&buf, Int32(1))
-        
-        
-        case .jpeg:
-            writeInt(&buf, Int32(2))
-        
-        }
-    }
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypePalImageFormat_lift(_ buf: RustBuffer) throws -> PalImageFormat {
-    return try FfiConverterTypePalImageFormat.lift(buf)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypePalImageFormat_lower(_ value: PalImageFormat) -> RustBuffer {
-    return FfiConverterTypePalImageFormat.lower(value)
 }
 
 
@@ -8866,91 +7003,6 @@ public func FfiConverterTypePalTargetKind_lift(_ buf: RustBuffer) throws -> PalT
 #endif
 public func FfiConverterTypePalTargetKind_lower(_ value: PalTargetKind) -> RustBuffer {
     return FfiConverterTypePalTargetKind.lower(value)
-}
-
-
-
-/**
- * What a host's storage can keep beside its snapshot.
- */
-
-public enum StorageCapability: Equatable, Hashable {
-    
-    /**
-     * Only the snapshot (a `RuntimeStorage`).
-     */
-    case snapshot
-    /**
-     * Entries beside it, each replaced whole (a `KeyedRuntimeStorage`).
-     */
-    case keyed
-    /**
-     * Entries of appended lines too (an `ArchiveRuntimeStorage`).
-     */
-    case lines
-
-
-
-
-
-}
-
-#if compiler(>=6)
-extension StorageCapability: Sendable {}
-#endif
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public struct FfiConverterTypeStorageCapability: FfiConverterRustBuffer {
-    typealias SwiftType = StorageCapability
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StorageCapability {
-        let variant: Int32 = try readInt(&buf)
-        switch variant {
-        
-        case 1: return .snapshot
-        
-        case 2: return .keyed
-        
-        case 3: return .lines
-        
-        default: throw UniffiInternalError.unexpectedEnumCase
-        }
-    }
-
-    public static func write(_ value: StorageCapability, into buf: inout [UInt8]) {
-        switch value {
-        
-        
-        case .snapshot:
-            writeInt(&buf, Int32(1))
-        
-        
-        case .keyed:
-            writeInt(&buf, Int32(2))
-        
-        
-        case .lines:
-            writeInt(&buf, Int32(3))
-        
-        }
-    }
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeStorageCapability_lift(_ buf: RustBuffer) throws -> StorageCapability {
-    return try FfiConverterTypeStorageCapability.lift(buf)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeStorageCapability_lower(_ value: StorageCapability) -> RustBuffer {
-    return FfiConverterTypeStorageCapability.lower(value)
 }
 
 
@@ -9197,54 +7249,6 @@ fileprivate struct FfiConverterOptionTypeCoreStoragePal: FfiConverterRustBuffer 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-fileprivate struct FfiConverterOptionTypeEventListener: FfiConverterRustBuffer {
-    typealias SwiftType = EventListener?
-
-    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
-        guard let value = value else {
-            writeInt(&buf, Int8(0))
-            return
-        }
-        writeInt(&buf, Int8(1))
-        FfiConverterTypeEventListener.write(value, into: &buf)
-    }
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
-        switch try readInt(&buf) as Int8 {
-        case 0: return nil
-        case 1: return try FfiConverterTypeEventListener.read(from: &buf)
-        default: throw UniffiInternalError.unexpectedOptionalTag
-        }
-    }
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-fileprivate struct FfiConverterOptionSequenceString: FfiConverterRustBuffer {
-    typealias SwiftType = [String]?
-
-    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
-        guard let value = value else {
-            writeInt(&buf, Int8(0))
-            return
-        }
-        writeInt(&buf, Int8(1))
-        FfiConverterSequenceString.write(value, into: &buf)
-    }
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
-        switch try readInt(&buf) as Int8 {
-        case 0: return nil
-        case 1: return try FfiConverterSequenceString.read(from: &buf)
-        default: throw UniffiInternalError.unexpectedOptionalTag
-        }
-    }
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
 fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
     typealias SwiftType = [String]
 
@@ -9270,23 +7274,23 @@ fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-fileprivate struct FfiConverterSequenceTypeArchiveEntry: FfiConverterRustBuffer {
-    typealias SwiftType = [ArchiveEntry]
+fileprivate struct FfiConverterSequenceTypeCoreAttachmentInput: FfiConverterRustBuffer {
+    typealias SwiftType = [CoreAttachmentInput]
 
-    public static func write(_ value: [ArchiveEntry], into buf: inout [UInt8]) {
+    public static func write(_ value: [CoreAttachmentInput], into buf: inout [UInt8]) {
         let len = Int32(value.count)
         writeInt(&buf, len)
         for item in value {
-            FfiConverterTypeArchiveEntry.write(item, into: &buf)
+            FfiConverterTypeCoreAttachmentInput.write(item, into: &buf)
         }
     }
 
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [ArchiveEntry] {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [CoreAttachmentInput] {
         let len: Int32 = try readInt(&buf)
-        var seq = [ArchiveEntry]()
+        var seq = [CoreAttachmentInput]()
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
-            seq.append(try FfiConverterTypeArchiveEntry.read(from: &buf))
+            seq.append(try FfiConverterTypeCoreAttachmentInput.read(from: &buf))
         }
         return seq
     }
@@ -9295,23 +7299,23 @@ fileprivate struct FfiConverterSequenceTypeArchiveEntry: FfiConverterRustBuffer 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-fileprivate struct FfiConverterSequenceTypeCoreImageInput: FfiConverterRustBuffer {
-    typealias SwiftType = [CoreImageInput]
+fileprivate struct FfiConverterSequenceTypeCoreStateEntry: FfiConverterRustBuffer {
+    typealias SwiftType = [CoreStateEntry]
 
-    public static func write(_ value: [CoreImageInput], into buf: inout [UInt8]) {
+    public static func write(_ value: [CoreStateEntry], into buf: inout [UInt8]) {
         let len = Int32(value.count)
         writeInt(&buf, len)
         for item in value {
-            FfiConverterTypeCoreImageInput.write(item, into: &buf)
+            FfiConverterTypeCoreStateEntry.write(item, into: &buf)
         }
     }
 
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [CoreImageInput] {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [CoreStateEntry] {
         let len: Int32 = try readInt(&buf)
-        var seq = [CoreImageInput]()
+        var seq = [CoreStateEntry]()
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
-            seq.append(try FfiConverterTypeCoreImageInput.read(from: &buf))
+            seq.append(try FfiConverterTypeCoreStateEntry.read(from: &buf))
         }
         return seq
     }
@@ -9345,23 +7349,23 @@ fileprivate struct FfiConverterSequenceTypeCoreToolRegistration: FfiConverterRus
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-fileprivate struct FfiConverterSequenceTypePalCapturedImageSource: FfiConverterRustBuffer {
-    typealias SwiftType = [PalCapturedImageSource]
+fileprivate struct FfiConverterSequenceTypePalBlobEntry: FfiConverterRustBuffer {
+    typealias SwiftType = [PalBlobEntry]
 
-    public static func write(_ value: [PalCapturedImageSource], into buf: inout [UInt8]) {
+    public static func write(_ value: [PalBlobEntry], into buf: inout [UInt8]) {
         let len = Int32(value.count)
         writeInt(&buf, len)
         for item in value {
-            FfiConverterTypePalCapturedImageSource.write(item, into: &buf)
+            FfiConverterTypePalBlobEntry.write(item, into: &buf)
         }
     }
 
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PalCapturedImageSource] {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PalBlobEntry] {
         let len: Int32 = try readInt(&buf)
-        var seq = [PalCapturedImageSource]()
+        var seq = [PalBlobEntry]()
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
-            seq.append(try FfiConverterTypePalCapturedImageSource.read(from: &buf))
+            seq.append(try FfiConverterTypePalBlobEntry.read(from: &buf))
         }
         return seq
     }
@@ -9416,6 +7420,31 @@ fileprivate struct FfiConverterSequenceTypeToolImage: FfiConverterRustBuffer {
         return seq
     }
 }
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeCoreStateOp: FfiConverterRustBuffer {
+    typealias SwiftType = [CoreStateOp]
+
+    public static func write(_ value: [CoreStateOp], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeCoreStateOp.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [CoreStateOp] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [CoreStateOp]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeCoreStateOp.read(from: &buf))
+        }
+        return seq
+    }
+}
 /**
  * The configuration hash and default storage key for a configuration.
  */
@@ -9438,6 +7467,16 @@ public func truncate(text: String, max: Double)throws  -> String  {
     uniffi_croche_ffi_fn_func_truncate(
         FfiConverterString.lower(text),
         FfiConverterDouble.lower(max),uniffiCallStatus
+    )
+})
+}
+/**
+ * The Core-created image tool, exposed as CrocheTools.image by native wrappers.
+ */
+public func coreImage() -> CoreToolDefinition  {
+    return try!  FfiConverterTypeCoreToolDefinition_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_croche_ffi_fn_func_core_image(uniffiCallStatus
     )
 })
 }
@@ -9526,6 +7565,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_croche_ffi_checksum_func_truncate() != 31127) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_croche_ffi_checksum_func_core_image() != 26884) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_croche_ffi_checksum_func_core_register_background() != 27596) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -9556,238 +7598,16 @@ private let initializationResult: InitializationResult = {
     if (uniffi_croche_ffi_checksum_method_canceltoken_on_cancel() != 5961) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_coreproject_agent() != 963) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreproject_agent_ids() != 10137) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreproject_agent_with_options() != 37138) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreproject_applied() != 46820) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreproject_close() != 21619) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreproject_croche_user_id() != 18985) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreproject_delete_data() != 3924) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreproject_installation_id() != 34527) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreproject_list_instances() != 38) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreproject_user() != 63169) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_agent_id() != 47441) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_archive_clear() != 28259) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_archive_read() != 50877) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_begin_clear_history() != 9102) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_begin_send() != 1220) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_cancel() != 29159) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_cancel_turn() != 26614) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_clear_history() != 21920) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_clear_queued() != 41270) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_close() != 43396) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_close_projection() != 44038) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_created() != 37190) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_deliver_due() != 55067) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_effective_config() != 13016) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_flush() != 1358) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_history() != 5060) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_inspect() != 43638) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_instance() != 56401) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_is_closed() != 59948) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_log_id() != 11073) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_maintain() != 30741) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_memory_clear() != 48816) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_memory_delete() != 51160) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_memory_export() != 30376) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_memory_list() != 22013) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_memory_set_enabled() != 23678) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_mode() != 18309) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_name() != 9847) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_observe() != 44596) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_read_outcome() != 61394) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_reschedule() != 5144) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_reserve_send() != 9380) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_schedules() != 16483) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_select() != 58457) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_send() != 15967) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_send_for_result() != 64558) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_set_debug_observer() != 4796) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_set_memory_observer() != 52791) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_set_mode() != 41238) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_set_tool_declarations() != 36965) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_set_tools() != 47950) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_set_usage_observer() != 30349) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_status() != 24847) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_sync() != 29670) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_tick() != 59656) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_unobserve() != 48164) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_visible_tools() != 45062) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_wake_at() != 5237) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_wiki_clear_user() != 31355) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_wiki_list() != 60379) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_wiki_load() != 20133) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_wiki_put() != 63711) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_wiki_put_user() != 3064) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_wiki_read() != 28856) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_wiki_remove() != 56486) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_wiki_remove_user() != 16149) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_wiki_search() != 16588) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coreruntime_wiki_set() != 30402) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_coresendentry_submit() != 11872) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_eventlistener_on_event() != 56434) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_hostpalfactory_pal() != 25305) {
-        return InitializationResult.apiChecksumMismatch
-    }
     if (uniffi_croche_ffi_checksum_method_httpsink_chunk() != 48306) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_croche_ffi_checksum_method_httpsink_head() != 46491) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_pendingclear_finish() != 34520) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_pendingsend_cancel() != 48149) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_pendingsend_wait() != 63785) {
-        return InitializationResult.apiChecksumMismatch
-    }
     if (uniffi_croche_ffi_checksum_method_coreagent_cancel() != 52919) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_coreagent_clear_history() != 55451) {
+    if (uniffi_croche_ffi_checksum_method_coreagent_clear_history() != 60783) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_croche_ffi_checksum_method_coreagent_decide() != 28427) {
@@ -9808,10 +7628,10 @@ private let initializationResult: InitializationResult = {
     if (uniffi_croche_ffi_checksum_method_coreagent_memory_enabled() != 53155) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_coreagent_memory_list() != 58344) {
+    if (uniffi_croche_ffi_checksum_method_coreagent_memory_list() != 43115) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_coreagent_request() != 17600) {
+    if (uniffi_croche_ffi_checksum_method_coreagent_request() != 32762) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_croche_ffi_checksum_method_coreagent_reset_tools() != 10873) {
@@ -9820,7 +7640,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_croche_ffi_checksum_method_coreagent_reset_wiki() != 55482) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_coreagent_send() != 26365) {
+    if (uniffi_croche_ffi_checksum_method_coreagent_send() != 57767) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_croche_ffi_checksum_method_coreagent_set_tools() != 9318) {
@@ -9835,10 +7655,25 @@ private let initializationResult: InitializationResult = {
     if (uniffi_croche_ffi_checksum_method_coreagent_subscribe() != 63524) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_croche_ffi_checksum_method_coreagent_attachment() != 49743) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_croche_ffi_checksum_method_coreagent_copy_attachment() != 24946) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_croche_ffi_checksum_method_coreagent_delete_attachment() != 56498) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_croche_ffi_checksum_method_coreagent_list_attachments() != 40031) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_croche_ffi_checksum_method_coreagent_release_attachment() != 50611) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_croche_ffi_checksum_method_corecroche_agent() != 24301) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_corecroche_agent_ids() != 28083) {
+    if (uniffi_croche_ffi_checksum_method_corecroche_allowance_set() != 49740) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_croche_ffi_checksum_method_corecroche_debug_attach() != 61995) {
@@ -9856,13 +7691,25 @@ private let initializationResult: InitializationResult = {
     if (uniffi_croche_ffi_checksum_method_corecroche_shutdown() != 12147) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_corecroche_wiki_list() != 53076) {
+    if (uniffi_croche_ffi_checksum_method_corecroche_verification() != 53779) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_croche_ffi_checksum_method_corecroche_wiki_list() != 22294) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_croche_ffi_checksum_method_corecroche_wiki_put() != 33155) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_croche_ffi_checksum_method_corecroche_wiki_remove() != 46644) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_croche_ffi_checksum_method_corecroche_attachment() != 55799) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_croche_ffi_checksum_method_corecroche_delete_attachment() != 19843) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_croche_ffi_checksum_method_corecroche_list_attachments() != 14146) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_croche_ffi_checksum_method_corecroche_run_tool() != 37338) {
@@ -9880,7 +7727,10 @@ private let initializationResult: InitializationResult = {
     if (uniffi_croche_ffi_checksum_method_coretooldefinition_name() != 9527) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_coretoolexecute_execute() != 15754) {
+    if (uniffi_croche_ffi_checksum_method_coretoolexecute_execute() != 32675) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_croche_ffi_checksum_method_coreattachmentreader_attachment() != 12683) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_croche_ffi_checksum_method_corebackgroundwake_run() != 6410) {
@@ -9895,148 +7745,136 @@ private let initializationResult: InitializationResult = {
     if (uniffi_croche_ffi_checksum_method_coreeventsink_deliver() != 57854) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_stream_platform() != 23179) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_blob_operation() != 23662) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_image_codec_available() != 17661) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_stream_platform() != 59708) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_read_image() != 57554) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_image_support() != 58877) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_prepare_image() != 45969) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_image_operation() != 14887) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_release_image() != 11041) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_read_image() != 43666) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_decode_image() != 13813) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_release_image() != 42926) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_render_image() != 3830) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_http() != 54945) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_release_decoded_image() != 64397) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_resolve() != 11545) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_http() != 30036) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_platform_facts() != 16702) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_resolve() != 18726) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_read_asset() != 64218) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_platform_facts() != 12744) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_list() != 21599) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_read_asset() != 53692) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_read() != 4271) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_list() != 18576) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_write() != 61707) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_read() != 62489) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_read_secret() != 35923) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_write() != 41576) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_write_secret() != 36580) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_read_secret() != 62116) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_remove() != 49639) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_write_secret() != 30614) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_purge_instance() != 843) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_remove() != 3952) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_remove_secret() != 31563) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_remove_secret() != 46937) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_lock() != 5406) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_lock() != 6288) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_unlock() != 53150) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_unlock() != 9464) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_store_identity() != 34639) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_store_identity() != 31785) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_tool() != 60143) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_tool() != 708) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_attest() != 2959) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_attest() != 17999) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_now_ms() != 23731) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_now_ms() != 6419) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_utc_offset_minutes() != 8101) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_utc_offset_minutes() != 5813) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_random() != 47644) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_random() != 51770) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_wake() != 17660) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_wake() != 60166) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_schedule() != 1973) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_schedule() != 59310) {
+    if (uniffi_croche_ffi_checksum_method_hostpal_register_background() != 450) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_register_background() != 45599) {
+    if (uniffi_croche_ffi_checksum_method_corestoragepal_list_state() != 61416) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_archive_append_line() != 48114) {
+    if (uniffi_croche_ffi_checksum_method_corestoragepal_commit_state() != 47904) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_archive_read_lines() != 58500) {
+    if (uniffi_croche_ffi_checksum_method_corestoragepal_read_versioned() != 7019) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_archive_replace_lines() != 31423) {
+    if (uniffi_croche_ffi_checksum_method_corestoragepal_write_if() != 10820) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_archive_remove() != 29999) {
+    if (uniffi_croche_ffi_checksum_method_corestoragepal_read() != 31371) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_archive_entries() != 6682) {
+    if (uniffi_croche_ffi_checksum_method_corestoragepal_write() != 50931) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_hostpal_storage_capability() != 53321) {
+    if (uniffi_croche_ffi_checksum_method_corestoragepal_remove() != 13992) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_corestoragepal_read() != 20691) {
+    if (uniffi_croche_ffi_checksum_method_corestoragepal_purge_instance() != 5323) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_corestoragepal_write() != 47648) {
+    if (uniffi_croche_ffi_checksum_method_corestoragepal_list() != 16985) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_corestoragepal_remove() != 28789) {
+    if (uniffi_croche_ffi_checksum_method_corestoragepal_lock() != 31550) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_corestoragepal_list() != 53421) {
+    if (uniffi_croche_ffi_checksum_method_corestoragepal_unlock() != 5579) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_corestoragepal_lock() != 48430) {
+    if (uniffi_croche_ffi_checksum_method_corestoragepal_read_secret() != 10579) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_corestoragepal_unlock() != 4321) {
+    if (uniffi_croche_ffi_checksum_method_corestoragepal_write_secret() != 30565) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_croche_ffi_checksum_method_corestoragepal_read_secret() != 23652) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_corestoragepal_write_secret() != 37327) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_method_corestoragepal_remove_secret() != 48418) {
+    if (uniffi_croche_ffi_checksum_method_corestoragepal_remove_secret() != 800) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_croche_ffi_checksum_constructor_canceltoken_new() != 57296) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_constructor_coreproject_open() != 44212) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_croche_ffi_checksum_constructor_coreruntime_open() != 7271) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_croche_ffi_checksum_constructor_corecroche_open() != 41961) {
@@ -10047,12 +7885,11 @@ private let initializationResult: InitializationResult = {
     }
 
     uniffiCallbackInitCancelCallback()
+    uniffiCallbackInitCoreAttachmentReader()
     uniffiCallbackInitCoreEventSink()
     uniffiCallbackInitCoreStoragePal()
     uniffiCallbackInitCoreToolExecute()
-    uniffiCallbackInitEventListener()
     uniffiCallbackInitHostPal()
-    uniffiCallbackInitHostPalFactory()
     return InitializationResult.ok
 }()
 
