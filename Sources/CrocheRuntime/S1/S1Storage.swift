@@ -1,32 +1,28 @@
 import Foundation
 import CrocheFFI
 
-/// ARCHITECTURE §2a: the ONE storage interface, the same methods on every SDK. Omitted in
-/// `OpenOptions` = the platform default (Application Support files, Keychain secrets). A custom
-/// store (servers: KV, Redis, S3) implements exactly this. Keys and layout are Core's.
-public protocol StoragePal: Sendable {
-    /// nil = absent.
-    func read(_ key: String) async throws -> String?
-    /// ATOMIC REPLACE, durable on return.
-    func write(_ key: String, _ value: String) async throws
-    /// A real delete; absent = ok.
-    func remove(_ key: String) async throws
-    /// Keys starting with `prefix`, any order.
-    func list(_ prefix: String) async throws -> [String]
-    /// Exclusive across processes; never waits. Another owner holding it is the FACT
-    /// `.held`, not an error; Core maps it. A throw is a failure (Core's `storage_error`).
-    func lock(_ name: String) async throws -> LockOutcome
-    func unlock(_ name: String) async throws
-    var secrets: any SecretsPal { get }
+/// Atomic app state. The condition and all writes share one transaction.
+public protocol StateStore: Adapter {
+    /// Read saved state so a user can continue where they left off.
+    func get(_ key: String) async throws -> StateValue?
+    /// Load just the relevant records so a long conversation still opens promptly.
+    func list(_ prefix: String, _ options: StateListOptions?) async throws -> StatePage
+    /// Keep a saved reply and its related progress consistent if the app stops mid-write.
+    func commit(_ ops: [StateOp], _ condition: StateCondition) async throws -> StateCommitResult
+}
+public extension StateStore {
+    /// Always `"state"`.
+    var kind: String { "state" }
 }
 
-/// What `lock` found (ARCHITECTURE §2a).
-public enum LockOutcome: Sendable, Equatable { case acquired, held }
-
-public protocol SecretsPal: Sendable {
-    func read(_ key: String) async throws -> String?
-    func write(_ key: String, _ value: String) async throws
-    func remove(_ key: String) async throws
+/// A stored value with its version.
+public struct StateValue: Sendable, Equatable {
+    /// The stored text.
+    public let value: String
+    /// The store's opaque version of this key. Core passes it back unchanged in a ``StateCondition``.
+    public let version: String
+    /// Creates a stored value.
+    public init(value: String, version: String) { self.value = value; self.version = version }
 }
 
 /// A storage failure reports facts only (ARCHITECTURE §2/§2a, Leo 12:39Z): its text, for
@@ -38,12 +34,27 @@ func storageFailure(_ error: Error) -> CoreStorageFailure {
     return .Failure(detail: "\(error)")
 }
 
-/// The app's `StoragePal` as Core's callback. Core calls it on a Core thread (never the
-/// cooperative pool: see `blocking`), so waiting for the app's async method is safe there.
-/// Whatever the app throws reaches Core as text only; contention is `lock`'s `.held`.
-final class CoreStorageAdapter: CoreStoragePal, @unchecked Sendable {
-    let storage: any StoragePal
-    init(_ storage: any StoragePal) { self.storage = storage }
+private extension Result where Failure == Error {
+    init(_ body: () async throws -> Success) async {
+        do { self = .success(try await body()) } catch { self = .failure(error) }
+    }
+}
+
+/// The platform default store as Core's storage argument (Keel 16:08Z): the argument always
+/// carries a PAL, the app's or this one; Core has no storage default of its own. The options JSON
+/// carries selected adapter-kind markers, so Core can tell the default from an app store.
+final class PlatformStorageAdapter: CoreStoragePal, @unchecked Sendable {
+    let pal: PlatformPal
+    let state: (any StateStore)?
+
+    init(_ pal: PlatformPal, state: (any StateStore)? = nil) {
+        self.pal = pal
+        self.state = state
+    }
+
+    private func call<T>(_ body: () throws -> T) throws -> T {
+        do { return try body() } catch { throw storageFailure(error) }
+    }
 
     private func wait<T: Sendable>(_ body: @escaping @Sendable () async throws -> T) throws -> T {
         let done = DispatchSemaphore(value: 0)
@@ -53,44 +64,103 @@ final class CoreStorageAdapter: CoreStoragePal, @unchecked Sendable {
         do { return try result.get() } catch { throw storageFailure(error) }
     }
 
-    func read(key: String) throws -> String? { let s = storage; return try wait { try await s.read(key) } }
-    func write(key: String, value: String) throws { let s = storage; try wait { try await s.write(key, value) } }
-    func remove(key: String) throws { let s = storage; try wait { try await s.remove(key) } }
-    func list(prefix: String) throws -> [String] { let s = storage; return try wait { try await s.list(prefix) } }
-    func lock(name: String) throws -> PalLockOutcome {
-        let s = storage
-        switch try wait({ try await s.lock(name) }) { case .acquired: return .acquired; case .held: return .held }
-    }
-    func unlock(name: String) throws { let s = storage; try wait { try await s.unlock(name) } }
-    func readSecret(key: String) throws -> String? { let s = storage.secrets; return try wait { try await s.read(key) } }
-    func writeSecret(key: String, value: String) throws { let s = storage.secrets; try wait { try await s.write(key, value) } }
-    func removeSecret(key: String) throws { let s = storage.secrets; try wait { try await s.remove(key) } }
-}
-
-private extension Result where Failure == Error {
-    init(_ body: () async throws -> Success) async {
-        do { self = .success(try await body()) } catch { self = .failure(error) }
-    }
-}
-
-/// The platform default store as Core's storage argument (Keel 16:08Z): the argument always
-/// carries a PAL, the app's or this one; Core has no storage default of its own. The options JSON
-/// still omits `storage` here, so Core can tell the default from an app store.
-final class PlatformStorageAdapter: CoreStoragePal, @unchecked Sendable {
-    let pal: PlatformPal
-    init(_ pal: PlatformPal) { self.pal = pal }
-
-    private func call<T>(_ body: () throws -> T) throws -> T {
-        do { return try body() } catch { throw storageFailure(error) }
+    func commitState(ops: [CoreStateOp], condition: CoreStateCondition) throws -> CoreStateCommit {
+        let batch = ops.map { $0.app() }, guardValue = condition.app()
+        return try call {
+            guard let state else { return try pal.commitState(ops: batch, condition: guardValue).core() }
+            try validateStateBatch(batch, guardValue)
+            return try wait { try await state.commit(batch, guardValue) }.core()
+        }
     }
 
-    func read(key: String) throws -> String? { try call { try pal.read(key: key) } }
-    func write(key: String, value: String) throws { try call { try pal.write(key: key, value: value) } }
-    func remove(key: String) throws { try call { try pal.remove(key: key) } }
-    func list(prefix: String) throws -> [String] { try call { try pal.list(prefix: prefix) } }
+    func listState(prefix: String, options: CoreStateListOptions) throws -> CoreStatePage {
+        let range = options.app()
+        return try call {
+            guard let state else { return try pal.listState(prefix: prefix, options: range).core() }
+            _ = try StateRange(prefix: prefix, options: StateListOptions(start: range.start, reverse: range.reverse, limit: range.limit))
+            return try wait { try await state.list(prefix, range) }.core()
+        }
+    }
+
+    func readVersioned(key: String) throws -> CoreVersionedValue {
+        try call {
+            guard let state else { return try pal.readVersioned(key: key) }
+            try validateStateKey(key)
+            let row = try wait { try await state.get(key) }
+            return try VersionedValue(value: row?.value, version: row?.version).core()
+        }
+    }
+
+    func writeIf(key: String, value: String?, expect: String?) throws -> CoreWriteOutcome {
+        try call {
+            guard state != nil else { return try pal.writeIf(key: key, value: value, expect: expect) }
+            let op: CoreStateOp = value.map { .put(key: key, value: $0) } ?? .delete(key: key)
+            switch try commitState(ops: [op], condition: CoreStateCondition(key: key, version: expect)) {
+            case .committed(let version): return .written(version: version)
+            case .conflict: return .conflict(version: nil)
+            }
+        }
+    }
+
+    func read(key: String) throws -> String? {
+        guard state != nil else { return try call { try pal.read(key: key) } }
+        return try readVersioned(key: key).value
+    }
+
+    private func modify(_ key: String, _ value: String?) throws {
+        let version = try readVersioned(key: key).version
+        guard case .written = try writeIf(key: key, value: value, expect: version) else {
+            throw CoreStorageFailure.Failure(detail: "StateStore key changed before commit.")
+        }
+    }
+
+    func write(key: String, value: String) throws {
+        if state == nil { try call { try pal.write(key: key, value: value) } }
+        else { try modify(key, value) }
+    }
+    func remove(key: String) throws {
+        if state == nil { try call { try pal.remove(key: key) } }
+        else { try modify(key, nil) }
+    }
+
+    func list(prefix: String) throws -> [String] {
+        guard state != nil else { return try call { try pal.list(prefix: prefix) } }
+        var keys: [String] = [], cursor: String?
+        var seen = Set<String>()
+        repeat {
+            let page = try listState(prefix: prefix, options: CoreStateListOptions(start: nil, reverse: false, limit: nil, cursor: cursor))
+            for row in page.entries {
+                guard row.key.hasPrefix(prefix), keys.last.map({ $0 < row.key }) ?? true else {
+                    throw CoreStorageFailure.Failure(detail: "StateStore returned invalid list order or scope.")
+                }
+                keys.append(row.key)
+            }
+            cursor = page.nextCursor
+            if let cursor, !seen.insert(cursor).inserted {
+                throw CoreStorageFailure.Failure(detail: "StateStore cursor did not advance.")
+            }
+        } while cursor != nil
+        return keys
+    }
+
+    func purgeInstance(prefix: String, secretKey: String?) throws {
+        try call {
+            try pal.purgeStorage(prefix: prefix, localState: state == nil, localSecret: true, deleteState: {
+                                     if state != nil {
+                                         for key in try list(prefix: prefix) { try modify(key, nil) }
+                                     }
+                                 })
+        }
+    }
     func lock(name: String) throws -> PalLockOutcome { try call { try pal.lock(key: name) } }
     func unlock(name: String) throws { pal.unlock(key: name) }
-    func readSecret(key: String) throws -> String? { try call { try pal.readSecret(key: key) } }
-    func writeSecret(key: String, value: String) throws { try call { try pal.writeSecret(key: key, value: value) } }
-    func removeSecret(key: String) throws { try call { try pal.removeSecret(key: key) } }
+    func readSecret(key: String) throws -> String? {
+        return try call { try pal.readSecret(key: key) }
+    }
+    func writeSecret(key: String, value: String) throws {
+        try call { try pal.writeSecret(key: key, value: value) }
+    }
+    func removeSecret(key: String) throws {
+        try call { try pal.removeSecret(key: key) }
+    }
 }
