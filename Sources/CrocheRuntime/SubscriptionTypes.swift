@@ -150,7 +150,7 @@ struct LegacyPage: Sendable, Equatable { public let messages: [LegacyRuntimeEven
 struct LegacyAppStreamEvent: Sendable, Codable, Equatable { public let seq: Int; public let id: String; public let name: String; public let data: JSON; public let source: LegacyToolSource; public let at: Date }
 struct LegacyTurnEvent: Sendable, Codable, Equatable {
     public let seq: Int; public let id: String; public let causedBy: [String]; public let inputs: [String]; public let purpose: String; public let usage: [String: Int]
-    public let costUsd: Double; public let costStatus: LegacyCostStatus; public let model: String; public let imagesOmitted: Int?; public let at: Date
+    public let costUsd: Double?; public let costStatus: LegacyCostStatus; public let model: String; public let imagesOmitted: Int?; public let at: Date
 }
 struct LegacyStateEvent: Sendable, Codable, Equatable {
     public let status: LegacyAgentStatus; public let queued: Int; public let typing: Bool

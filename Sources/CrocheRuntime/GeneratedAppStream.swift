@@ -381,9 +381,9 @@ public enum AppStreamContract {
         public let causedBy: [String]
         /// Token counts reported for the call (`prompt`, `completion`, `total`, `cached`, `cacheWrite`, `reasoning` when reported), or null when none were reported.
         public let usage: JSON
-        /// Cost of the call in credits; null when unknown.
+        /// Cost of the call in credits; null when the call has no credit count.
         public let cost: Double?
-        /// How final `cost` is, for example `reported` (final), `unknown` (null cost), `estimated` (provisional) or `none` (zero cost).
+        /// How final `cost` is, for example `reported` (final), `unknown` (the provider reported no cost: `cost` is the credits counted, or null), `estimated` (provisional) or `none` (zero cost).
         public let costStatus: String
         /// The model recorded for the call; the requested model when no response named one.
         public let model: String
@@ -416,7 +416,7 @@ public enum AppStreamContract {
         public let args: JSON
         /// Status of the call: `running`, `waiting` (its result arrives later), `completed`, `failed`, `cancelled` or `unused` (a late result whose cause was cancelled) (open string).
         public let status: String
-        /// Cost of the call in credits; null while running or when unknown, 0 for an unpaid call.
+        /// Cost of the call in credits; null while running or when the call has no credit count, 0 for an unpaid call.
         public let cost: Double?
         /// How final `cost` is, for example `unknown` while running, `reported`, or `none` for an unpaid call.
         public let costStatus: String
@@ -654,7 +654,7 @@ public enum AppStreamContract {
         case "offline", "network_error", "request_timeout", "gateway_unavailable", "invalid_cloud_response", "stale_control", "http_<status>": return .offline
         case "account_credit_exhausted", "project_budget_exhausted", "user_allowance_exhausted", "development_allowance_exhausted", "unverified_allowance_exhausted", "gateway_key_exhausted", "provider_credit_unavailable": return .allowance
         case "usage_paused", "runtime_blocked", "project_access_disabled", "account_disabled", "server_key_revoked", "development_key_revoked", "development_device_limit", "rate_limited", "provider_rate_limited": return .paused
-        case "user_allowance_disabled", "invalid_configuration", "model_missing", "model_withdrawn", "model_unavailable", "project_key_unknown", "server_key_invalid", "development_key_invalid", "registration_proof_mismatch", "user_required", "gateway_key_rejected", "gateway_unsupported", "schema_unsupported", "capability_unsupported", "invalid_snapshot", "snapshot_mismatch", "invalid_tool", "invalid_wiki", "installation_unverified", "attestation_required", "attestation_rejected", "attestation_unverifiable", "attestation_failed", "attestation_unavailable", "attestation_unsupported", "attestation_timeout", "recovery_required", "host_unavailable", "core_unavailable": return .setup
+        case "user_allowance_disabled", "invalid_configuration", "model_missing", "model_withdrawn", "model_unavailable", "service_tier_unsupported", "project_key_unknown", "server_key_invalid", "development_key_invalid", "registration_proof_mismatch", "user_required", "gateway_key_rejected", "gateway_unsupported", "schema_unsupported", "capability_unsupported", "invalid_snapshot", "snapshot_mismatch", "invalid_tool", "invalid_wiki", "installation_unverified", "attestation_required", "attestation_rejected", "attestation_unverifiable", "attestation_failed", "attestation_unavailable", "attestation_unsupported", "attestation_timeout", "recovery_required", "host_unavailable", "core_unavailable": return .setup
         case "state_conflict", "outcome_unknown", "closed", "target_closed", "runtime_detached", "cancelled", "interrupted", "preempted", "aborted", "observation_lost", "store_busy", "instance_busy": return .closed
         case "invalid_input", "input_too_large", "invalid_memory", "invalid_response_format", "invalid_request", "tool_unauthorized", "agent_conflict", "unknown_id", "attachment_storage_full", "idempotency_conflict", "identity_conflict", "busy", "queue_full", "cursor_reset", "context_limit", "output_limit", "iteration_limit", "structured_output_unsupported": return .invalid
         case "failure_unrecorded", "internal", "asset_read_failed", "stream_incomplete", "provider_error", "provider_rejected", "invalid_provider_response", "invalid_response", "output_too_large", "output_invalid", "empty_response", "unexpected_tool_call", "storage_error", "store_refused", "store_full", "corrupt_store", "store_too_new", "fresh_reservation_lost", "archive_unavailable", "archive_error", "host_error", "host_unresponsive", "thread_unavailable", "core_error", "invalid_abi", "no_lock", "handler_failed", "subscriber_overflow": return .internal
