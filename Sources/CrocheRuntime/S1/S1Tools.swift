@@ -129,6 +129,9 @@ enum PlainToolValue {
     static func execute(_ plain: @escaping @Sendable (ToolCall, ToolContext) async throws -> (any Sendable)?) -> ToolExecute {
         { call, context in
             guard let value = try await plain(call, context) else { return nil }
+            // A statement body returns `()`: it returned nothing, like nil (founder ruling
+            // 2026-12-13 02:52Z), never invalid_result.
+            if value is Void { return nil }
             if let result = value as? ToolResult { return result }
             let json = try json(value)
             return json == .null ? nil : .json(json)

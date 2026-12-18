@@ -13,6 +13,8 @@ extension Croche {
         /// Set this user's allowance: the most credits the runtime lets this user spend per UTC day.
         /// Absolute, it replaces the earlier value; `nil` returns the user to Studio's default. The runtime
         /// counts and enforces it from its own storage; Croche Cloud keeps no per-user ledger.
+        /// When Studio's "Let the app set each user's allowance" is off, it throws `user_allowance_disabled`
+        /// and stores nothing, so a call that returns means the limit took effect.
         public func set(_ limit: Double?) async throws {
             let core = try self.core, input = text(limit.map(JSON.number) ?? .null)
             try await blocking { try core.allowanceSet(limitJson: input) }

@@ -119,13 +119,15 @@ public enum DecisionAnswer: Decodable, Sendable {
 public struct DecisionResult: Decodable, Sendable {
     /// The decision's correlation id: the input's `id`, or the one Core assigned.
     public let id: String
-    /// The model that answered.
+    /// The model that served the call: the configured id, or a dated snapshot of it (`<id>-YYYYMMDD`).
+    /// Check it with `model == configured || model.hasPrefix(configured + "-")`, and key thresholds by the full id.
     public let model: String
     /// One answer per question id.
     public let answers: [String: DecisionAnswer]
-    /// Reported serving-provider label, when known. Diagnostic only.
+    /// Deprecated: always absent since 0.8.1; removed in the next breaking version.
+    @available(*, deprecated, message: "Always absent since 0.8.1; removed in the next breaking version.")
     public let provider: String?
-    /// The provider's token usage, as reported.
+    /// Token counts for this call: `input_tokens` and `output_tokens`. The price is `cost`, in credits.
     public let usage: JSON
     /// Cost in credits, when reported.
     public let cost: Double?
