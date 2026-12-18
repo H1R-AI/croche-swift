@@ -114,9 +114,13 @@ public final class Croche: Sendable {
         if let serve = FixtureCloud.serve { return try await fixtureOpen(open, registrations, selected, recoveryJson, serve) }
         #endif
         let host = try platformHost(image: selected.image), storage = PlatformStorageAdapter(host, state: selected.state)
-        return Croche(core: try await owner({ try CoreCroche.open(openJson: open, registrations: registrations, storage: storage, host: host,
-                                                                              bindingFactsJson: BindingFacts.json(), recoveryJson: recoveryJson) },
-                                            discard: { try? $0.shutdown() }))
+        do {
+            return Croche(core: try await owner({ try CoreCroche.open(openJson: open, registrations: registrations, storage: storage, host: host,
+                                                                                  bindingFactsJson: BindingFacts.json(), recoveryJson: recoveryJson) },
+                                                discard: { try? $0.shutdown() }))
+        } catch let error as CrocheError {
+            throw storage.openingError(error)
+        }
     }
 
     /// Honor a user’s request to erase one workspace or all their local Croche data.

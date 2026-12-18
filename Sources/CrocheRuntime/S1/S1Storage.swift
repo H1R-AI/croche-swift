@@ -46,6 +46,8 @@ private extension Result where Failure == Error {
 final class PlatformStorageAdapter: CoreStoragePal, @unchecked Sendable {
     let pal: PlatformPal
     let state: (any StateStore)?
+    private let keychainLock = NSLock()
+    private var keychainSigningFailed = false
 
     init(_ pal: PlatformPal, state: (any StateStore)? = nil) {
         self.pal = pal
@@ -54,6 +56,23 @@ final class PlatformStorageAdapter: CoreStoragePal, @unchecked Sendable {
 
     private func call<T>(_ body: () throws -> T) throws -> T {
         do { return try body() } catch { throw storageFailure(error) }
+    }
+
+    private func secret<T>(_ body: () throws -> T) throws -> T {
+        do { return try body() }
+        catch {
+            if error is KeychainSigningRequired { keychainLock.withLock { keychainSigningFailed = true } }
+            throw storageFailure(LegacyCrocheError(error).ffi)
+        }
+    }
+
+    /// The default SDK Keychain can identify missing entitlement. App store callback text
+    /// still stays behind Core's ordinary storage-error boundary.
+    func openingError(_ error: CrocheError) -> CrocheError {
+        guard error.code == "storage_error", keychainLock.withLock({ keychainSigningFailed }) else { return error }
+        return CrocheError(code: error.code,
+                           message: "Keychain unavailable. Sign the app with an entitlement that grants Keychain access, then open Croche again.",
+                           category: error.category, path: error.path, retryAfter: error.retryAfter)
     }
 
     private func wait<T: Sendable>(_ body: @escaping @Sendable () async throws -> T) throws -> T {
@@ -155,10 +174,10 @@ final class PlatformStorageAdapter: CoreStoragePal, @unchecked Sendable {
     func lock(name: String) throws -> PalLockOutcome { try call { try pal.lock(key: name) } }
     func unlock(name: String) throws { pal.unlock(key: name) }
     func readSecret(key: String) throws -> String? {
-        return try call { try pal.readSecret(key: key) }
+        return try secret { try pal.secrets.read(key) }
     }
     func writeSecret(key: String, value: String) throws {
-        try call { try pal.writeSecret(key: key, value: value) }
+        try secret { try pal.secrets.write(key, value) }
     }
     func removeSecret(key: String) throws {
         try call { try pal.removeSecret(key: key) }

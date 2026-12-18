@@ -312,6 +312,8 @@ public enum AppStreamContract {
         public let text: String?
         /// Why the input failed; always present when `status` is `failed` and absent otherwise.
         public let error: EventError?
+        /// Id of the `message.end` that answered the input; present when `status` is `answered`. When text shown beside commands became the reply, it names the latest such text in the turn, which ended earlier with `inReplyTo: []`.
+        public let answeredBy: String?
     }
     /// A held send left without running; Core emits it after reopen for a send that was held when the app stopped.
     public struct InputDropped: Codable, Sendable {
@@ -391,7 +393,8 @@ public enum AppStreamContract {
         public let at: String
         /// `summary` when the call made a context summary; absent for an ordinary model call.
         public let purpose: TurnPurpose?
-        /// Reported serving-provider label; absent when unavailable. Diagnostic only; never changes pricing or settlement.
+        /// Deprecated: always absent since 0.8.1; removed in the next breaking version.
+        @available(*, deprecated, message: "Always absent since 0.8.1; removed in the next breaking version.")
         public let provider: String?
         /// Images whose view failed; the call continues with their id and description.
         public let viewErrors: [ViewError]?
@@ -444,7 +447,7 @@ public enum AppStreamContract {
         /// Names of the tools in the current round, in call order (built-in or app command key, else `unknown`); present only when `activity` is `tool`.
         public let tools: [String]?
     }
-    /// The subscription's starting point: the current log, state and the reply being streamed; delivered first on attach.
+    /// The subscription's starting point: the current log, state and the reply being streamed. On attach it follows the replayed messages and inputs (first only when there are none); live events come after it.
     public struct SnapshotEvent: Codable, Sendable {
         /// Id of the log the subscription reads; pass it back with a `seq` to resume.
         public let logId: String
@@ -653,7 +656,7 @@ public enum AppStreamContract {
         switch code {
         case "offline", "network_error", "request_timeout", "gateway_unavailable", "invalid_cloud_response", "stale_control", "http_<status>": return .offline
         case "account_credit_exhausted", "project_budget_exhausted", "user_allowance_exhausted", "development_allowance_exhausted", "unverified_allowance_exhausted", "gateway_key_exhausted", "provider_credit_unavailable": return .allowance
-        case "usage_paused", "runtime_blocked", "project_access_disabled", "account_disabled", "server_key_revoked", "development_key_revoked", "development_device_limit", "rate_limited", "provider_rate_limited": return .paused
+        case "usage_paused", "runtime_blocked", "project_access_disabled", "account_disabled", "server_key_revoked", "development_key_revoked", "development_device_limit", "rate_limited", "provider_rate_limited", "paid_calls_busy": return .paused
         case "user_allowance_disabled", "invalid_configuration", "model_missing", "model_withdrawn", "model_unavailable", "service_tier_unsupported", "project_key_unknown", "server_key_invalid", "development_key_invalid", "registration_proof_mismatch", "user_required", "gateway_key_rejected", "gateway_unsupported", "schema_unsupported", "capability_unsupported", "invalid_snapshot", "snapshot_mismatch", "invalid_tool", "invalid_wiki", "installation_unverified", "attestation_required", "attestation_rejected", "attestation_unverifiable", "attestation_failed", "attestation_unavailable", "attestation_unsupported", "attestation_timeout", "recovery_required", "host_unavailable", "core_unavailable": return .setup
         case "state_conflict", "outcome_unknown", "closed", "target_closed", "runtime_detached", "cancelled", "interrupted", "preempted", "aborted", "observation_lost", "store_busy", "instance_busy": return .closed
         case "invalid_input", "input_too_large", "invalid_memory", "invalid_response_format", "invalid_request", "tool_unauthorized", "agent_conflict", "unknown_id", "attachment_storage_full", "idempotency_conflict", "identity_conflict", "busy", "queue_full", "cursor_reset", "context_limit", "output_limit", "iteration_limit", "structured_output_unsupported": return .invalid

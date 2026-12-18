@@ -215,6 +215,8 @@ struct FileSecrets: PlatformSecrets {
     func remove(_ key: String) throws { try storage.remove("secrets", key) }
 }
 
+struct KeychainSigningRequired: Error {}
+
 #if canImport(Security) && !os(Linux)
 import Security
 
@@ -223,6 +225,9 @@ import Security
 struct KeychainSecrets: PlatformSecrets {
     var service = "ai.croche.pal"
     // Instance-local seams keep erasure sensitivity tests out of the real Keychain.
+    var copyItem: @Sendable ([String: Any], UnsafeMutablePointer<CFTypeRef?>) -> OSStatus = {
+        SecItemCopyMatching($0 as CFDictionary, $1)
+    }
     var deleteItem: @Sendable ([String: Any]) -> OSStatus = { SecItemDelete($0 as CFDictionary) }
     var updateItem: @Sendable ([String: Any], [String: Any]) -> OSStatus = { SecItemUpdate($0 as CFDictionary, $1 as CFDictionary) }
     // Attribute-only query seam; tests supply accounts without touching the real Keychain.
@@ -258,8 +263,9 @@ struct KeychainSecrets: PlatformSecrets {
         lookup[kSecReturnData as String] = true
         lookup[kSecMatchLimit as String] = kSecMatchLimitOne
         var item: CFTypeRef?
-        let status = SecItemCopyMatching(lookup as CFDictionary, &item)
+        let status = copyItem(lookup, &item)
         if status == errSecItemNotFound { return nil }
+        if status == errSecMissingEntitlement { throw KeychainSigningRequired() }
         guard status == errSecSuccess, let data = item as? Data else { throw LegacyCrocheError("storage_error", "Keychain read failed (\(status)).") }
         return String(decoding: data, as: UTF8.self)
     }
@@ -267,11 +273,13 @@ struct KeychainSecrets: PlatformSecrets {
         let data = Data(value.utf8)
         let update = updateItem(query(key), [kSecValueData as String: data])
         if update == errSecSuccess { return }
+        if update == errSecMissingEntitlement { throw KeychainSigningRequired() }
         guard update == errSecItemNotFound else { throw LegacyCrocheError("storage_error", "Keychain write failed (\(update)).") }
         var add = query(key)
         add[kSecValueData as String] = data
         add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         let status = SecItemAdd(add as CFDictionary, nil)
+        if status == errSecMissingEntitlement { throw KeychainSigningRequired() }
         guard status == errSecSuccess else { throw LegacyCrocheError("storage_error", "Keychain write failed (\(status)).") }
     }
     func remove(_ key: String) throws {

@@ -6,7 +6,7 @@ import Foundation
 enum BindingFacts {
     /// This package's version. scripts/release-version.mjs sets it with every other SDK version,
     /// and its --check refuses a value that differs from sdk/swift/VERSION.
-    static let sdkVersion = "0.8.0"
+    static let sdkVersion = "0.8.1-rc.1"
     static var platform: String {
         #if os(iOS)
         return "ios"
